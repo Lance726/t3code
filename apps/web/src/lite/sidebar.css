@@ -79,7 +79,15 @@
             --lite-traits: hidden;
           }
         }
-        > div.overflow-x-clip > span[aria-hidden].pointer-events-none {
+        /* Quiet Reading reveals the laptop on hover, in the same slot as Snooze. */
+        &:has(.lite-row-actions) > div.overflow-x-clip {
+          > :has(> svg.lucide-laptop),
+          > :has(> svg.lucide-laptop) + :empty {
+            display: none !important;
+          }
+        }
+        > div.overflow-x-clip > span[aria-hidden].pointer-events-none,
+        > div.overflow-x-clip > span[role="img"][aria-label] {
           visibility: var(--lite-traits, visible);
         }
       }
