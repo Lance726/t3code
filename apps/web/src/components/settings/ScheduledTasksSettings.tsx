@@ -175,6 +175,7 @@ import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../
 import { Switch } from "../ui/switch";
 import { Textarea } from "../ui/textarea";
 import { stackedThreadToast, toastManager } from "../ui/toast";
+import { LocalTasks } from "../../lite/LocalTasks";
 import { useSearchableSetting } from "./settingsSearch";
 import {
   SettingsPageContainer,
@@ -505,6 +506,7 @@ export function ScheduledTasksSettings(target: {
     : undefined;
   return (
     <SettingsPageContainer>
+      {window.desktopBridge && window.location.protocol === "t3code:" ? <LocalTasks /> : null}
       <SettingsSection
         {...setting("scheduled-tasks")}
         variant="plain"

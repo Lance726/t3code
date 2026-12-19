@@ -120,7 +120,16 @@ export function subscribeThemeCss(listener: () => void): () => void {
 
 export function applyThemeCss(css: string | undefined): void {
   if (typeof document === "undefined" || typeof CSSStyleSheet === "undefined") return;
-  const next = css ?? "";
+  // Keep the installed theme intact for older clients and the previous Lite build.
+  const next =
+    window.desktopBridge && window.location.protocol === "t3code:"
+      ? (css ?? "")
+          .replace(
+            /\/\* T3 Labels managed sidebar v1 \*\/[\s\S]*?\/\* T3 Labels managed sidebar end \*\//g,
+            "",
+          )
+          .replace(/\/\* T3 Labels CI start \*\/[\s\S]*?\/\* T3 Labels CI end \*\//g, "")
+      : (css ?? "");
   if (next === appliedCss) return;
   if (!themeSheet) {
     // Adopted sheets order after the document's own, and they cannot hold @import.

@@ -1,4 +1,4 @@
-/* Quiet Reading puts its generated tag and the agent beside the title. */
+/* Keep room for the provider icon and the native label beside the title. */
 @layer components {
   @container quiet-nav (width > 0px) {
     .lite-outline {
@@ -36,16 +36,7 @@
           }
         }
 
-        &::after {
-          background: transparent !important;
-          padding-inline: 2px !important;
-          justify-self: end;
-        }
-
         &:not(:has(a[href*="/pull/"], button[aria-label^="PR "])) {
-          &::after {
-            visibility: var(--lite-traits, visible);
-          }
           grid-template-columns: minmax(0, 1fr) minmax(30px, auto) minmax(22px, auto) !important;
         }
 
@@ -100,5 +91,80 @@
         }
       }
     }
+  }
+}
+
+.lite-tag,
+.lite-check,
+.lite-review {
+  display: inline-block;
+  flex: none;
+  min-width: 0;
+  max-width: 5.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  padding-inline: 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.lite-check[data-state="passing"] {
+  color: var(--success-foreground);
+}
+.lite-check[data-state="pending"] {
+  color: var(--warning-foreground);
+}
+.lite-check[data-state="failing"] {
+  color: var(--error-foreground);
+}
+.lite-review {
+  color: var(--info-foreground);
+  flex-shrink: 1;
+  max-width: 8rem;
+}
+.lite-counts {
+  display: inline-flex;
+  gap: 5px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  flex-shrink: 0;
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+  }
+  svg {
+    width: 11px;
+    height: 11px;
+  }
+}
+@container quiet-nav (width > 0px) {
+  .lite-outline > [data-sidebar-row] > .lite-tag {
+    grid-area: 1 / 2;
+    justify-self: end;
+    margin-inline-start: 4px;
+    visibility: var(--lite-traits, visible);
+  }
+  .lite-outline > [data-sidebar-row]:has(a[href*="/pull/"], button[aria-label^="PR "]) > .lite-tag {
+    grid-area: 2 / 1;
+    align-self: start;
+    margin-inline: 0 6px;
+    visibility: visible;
+  }
+}
+
+@container quiet-nav (max-width: 290px) {
+  .lite-outline .lite-counts {
+    gap: 2px;
+  }
+  .lite-outline .lite-review {
+    max-width: 6rem;
+  }
+  .lite-outline > [data-sidebar-row]:has(.lite-counts) > .lite-tag {
+    max-width: 3.25rem;
   }
 }

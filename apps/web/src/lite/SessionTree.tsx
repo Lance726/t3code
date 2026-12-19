@@ -1,9 +1,13 @@
+import { Tooltip, TooltipPopup, TooltipTrigger } from "../components/ui/tooltip";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { type EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import {
+  type EnvironmentThreadShell,
+  threadFollowsConnection,
+} from "@t3tools/client-runtime/state/models";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
-import { ChevronRightIcon } from "lucide-react";
+import { CheckIcon, CircleAlertIcon, PlayIcon, ChevronRightIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   readLocalStorageValue,
@@ -20,6 +24,7 @@ import {
   hasUnseenCompletion,
   resolveThreadListRowStatus,
 } from "@t3tools/client-runtime/state/thread-status";
+import { ThreadTag, ThreadChecks } from "./SidebarBadges";
 import { useStableCallback } from "../hooks/useStableCallback";
 
 const Links = Schema.Array(Schema.Struct({ parent: Schema.String, child: Schema.String }));
@@ -62,8 +67,11 @@ function activity(t: Thread, visits: Visits) {
       return 1;
     case "working":
     case "preparing":
-    case "waiting":
       return 2;
+    case "waiting":
+      if (row.runtime?.status !== "idle" || row.remoteWorking || threadFollowsConnection(row))
+        return 2;
+      return hasUnseenCompletion(row) ? 3 : 0;
     case "ready":
       return hasUnseenCompletion(row) ? 3 : 0;
     default:
@@ -103,6 +111,45 @@ export function useSessionTree(
     setOverrides(new Map(overrides).set(key, !expanded.has(key))),
   );
   return { ...tree, expanded, toggle };
+}
+
+export function BranchSummary({ rows }: { rows: readonly Child[] }) {
+  const gt = useGT();
+  const visits = useUiStateStore((s) => s.threadLastVisitedAtById);
+  let action = 0,
+    working = 0,
+    done = 0;
+  for (const { thread } of rows) {
+    const rank = activity(thread, visits);
+    if (rank === 1) action++;
+    else if (rank === 2) working++;
+    else if (thread.latestRun?.status === "completed") done++;
+  }
+  const counts = [
+    {
+      count: action,
+      label: gt`Needs attention`,
+      Icon: CircleAlertIcon,
+      color: "text-warning-foreground",
+    },
+    { count: working, label: gt`Running`, Icon: PlayIcon, color: "text-info-foreground" },
+    { count: done, label: gt`Done`, Icon: CheckIcon, color: "text-secondary-label" },
+  ].filter((item) => item.count);
+  if (!counts.length) return null;
+  const text = counts.map((item) => item.label + " " + item.count).join(" · ");
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span className="lite-counts" role="img" aria-label={text} />}>
+        {counts.map(({ count, label, Icon, color }) => (
+          <span key={label} className={color}>
+            <Icon aria-hidden />
+            {count}
+          </span>
+        ))}
+      </TooltipTrigger>
+      <TooltipPopup>{text}</TooltipPopup>
+    </Tooltip>
+  );
 }
 
 export function BranchToggle({
@@ -187,6 +234,10 @@ export function SessionRows({
           <span className="min-w-0 flex-1 line-clamp-2 wrap-anywhere text-start">
             {thread.title}
           </span>
+          <ThreadTag threadKey={key} />
+          {thread.pullRequests.length > 0 && (
+            <ThreadChecks threadKey={key} prs={thread.pullRequests} />
+          )}
           {flat && thread.group ? (
             <span className="max-w-20 truncate text-xs text-secondary-label">
               {thread.group.name}
