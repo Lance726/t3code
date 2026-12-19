@@ -13421,5 +13421,7 @@
   "0f5b427987aa98b9": "Entwurf",
   "d5f399c77a5fde84": "Offene Diskussionen",
   "7f0422f30794c013": "Teilergebnisse",
-  "1984374ea411d50a": "Ungelesene Ergebnisse"
+  "1984374ea411d50a": "Ungelesene Ergebnisse",
+  "eb25e783391a191f": "CI fehlgeschlagen",
+  "8f0e9ee171182f1e": ["Offen · ", ["count"]]
 }

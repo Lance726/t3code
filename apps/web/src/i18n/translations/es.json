@@ -13167,5 +13167,7 @@
   "0f5b427987aa98b9": "Borrador",
   "d5f399c77a5fde84": "Debates sin resolver",
   "7f0422f30794c013": "Resultados parciales",
-  "1984374ea411d50a": "Resultados sin leer"
+  "1984374ea411d50a": "Resultados sin leer",
+  "eb25e783391a191f": "Falló la CI",
+  "8f0e9ee171182f1e": ["Sin resolver · ", ["count"]]
 }

@@ -13226,5 +13226,7 @@
   "0f5b427987aa98b9": "Brouillon",
   "d5f399c77a5fde84": "Discussions non résolues",
   "7f0422f30794c013": "Résultats partiels",
-  "1984374ea411d50a": "Résultats non lus"
+  "1984374ea411d50a": "Résultats non lus",
+  "eb25e783391a191f": "Échec CI",
+  "8f0e9ee171182f1e": ["Non résolus · ", ["count"]]
 }

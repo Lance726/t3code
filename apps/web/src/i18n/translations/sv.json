@@ -12907,5 +12907,7 @@
   "0f5b427987aa98b9": "Utkast",
   "d5f399c77a5fde84": "Olösta diskussioner",
   "7f0422f30794c013": "Delresultat",
-  "1984374ea411d50a": "Olästa resultat"
+  "1984374ea411d50a": "Olästa resultat",
+  "eb25e783391a191f": "CI misslyckades",
+  "8f0e9ee171182f1e": ["Olösta · ", ["count"]]
 }

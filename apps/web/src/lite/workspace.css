@@ -1,0 +1,56 @@
+[data-chat-composer-footer] {
+  container-type: inline-size;
+  container-name: lite-footer;
+}
+.lite-usage {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@container lite-footer (width < 600px) {
+  .lite-usage-limit {
+    display: none;
+  }
+}
+@container lite-footer (width < 400px) {
+  .lite-usage:has(svg) > span {
+    display: none;
+  }
+}
+.lite-detail-chevron {
+  opacity: 0.64;
+}
+[data-thread-details-block]:is(:hover, :focus-within) .lite-detail-chevron {
+  opacity: 1;
+}
+[data-lite-log="summary"] > div,
+[data-lite-log="complete"] > div:first-child {
+  font-size: 13px;
+  line-height: 1.5;
+  p.text-sm {
+    font-size: inherit;
+    line-height: inherit;
+  }
+  svg.size-4 {
+    width: 14px;
+    height: 14px;
+  }
+}
+[data-lite-log="summary"]:is(:hover, :focus-visible, [aria-expanded="true"])
+  > div
+  > div
+  > .text-secondary-label {
+  color: var(--foreground);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lite-usage,
+  [data-lite-log="summary"] .text-secondary-label {
+    transition:
+      background-color 140ms ease,
+      color 140ms ease;
+  }
+}

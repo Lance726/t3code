@@ -4497,13 +4497,6 @@ export default function ChatView(props: ChatViewProps) {
                         : undefined
                     }
                   >
-                    {activeContextWindow &&
-                    composerMounted &&
-                    !isDraftHeroState &&
-                    !freshSessionPending &&
-                    !pendingHandoff ? (
-                      <ComposerContextUsage usage={activeContextWindow} />
-                    ) : null}
                     <ChildThreadApprovals
                       threadRef={activeThreadRef}
                       onOpenThread={onOpenRelatedThreadStable}
@@ -4544,6 +4537,14 @@ export default function ChatView(props: ChatViewProps) {
                             {!composerMounted ? null : (
                               <ChatComposer
                                 onPromptEdit={prepareWorktreeOnEdit}
+                                contextMeter={
+                                  activeContextWindow &&
+                                  !isDraftHeroState &&
+                                  !freshSessionPending &&
+                                  !pendingHandoff ? (
+                                    <ComposerContextUsage usage={activeContextWindow} />
+                                  ) : null
+                                }
                                 canOperateThread={canOperateThread}
                                 reportedModelSelection={reportedModelSelection}
                                 multipleModelSelections={multipleModelSelections}

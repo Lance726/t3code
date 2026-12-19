@@ -2,7 +2,12 @@ import type { ThreadPullRequestLink } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
 import { useSyncExternalStore } from "react";
-import { MessageSquareTextIcon, UserRoundIcon, PencilLineIcon } from "lucide-react";
+import {
+  CircleAlertIcon,
+  MessageSquareTextIcon,
+  UserRoundIcon,
+  PencilLineIcon,
+} from "lucide-react";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../components/ui/tooltip";
 import { connect } from "./endpoint";
 
@@ -121,18 +126,27 @@ export function Tag({ labels }: { labels: Badge["labels"] }) {
     </span>
   );
 }
-export function ThreadTag({ threadKey }: { threadKey: string }) {
+export function ThreadTag({ threadKey, outline }: { threadKey: string; outline?: boolean }) {
   const value = useSyncExternalStore(
     (notify) => subscribe(notify, threadKey),
     () => data[threadKey],
   );
-  return value ? <Tag labels={value.labels} /> : null;
+  if (!value) return null;
+  const follow = outline && value.labels.find((label) => label.name === "待跟进");
+  return (
+    <>
+      <Tag labels={value.labels} />
+      {follow && <CircleAlertIcon className="lite-follow" role="img" aria-label={follow.name} />}
+    </>
+  );
 }
 
 export function CheckBadges({
+  inline,
   checks,
   prs,
 }: {
+  inline?: boolean;
   checks: Badge["checks"];
   prs: readonly (Pick<ThreadPullRequestLink, "repository" | "number"> & {
     snapshot: { state: string; isDraft?: boolean } | null;
@@ -195,16 +209,24 @@ export function CheckBadges({
       <TooltipTrigger
         render={
           <span
-            className="lite-check"
+            className={inline ? "lite-reason" : "lite-check"}
             data-state={tone}
             role="img"
             aria-label={summaries.join("; ")}
           />
         }
       >
-        {Icon && <Icon aria-hidden />}
+        {!inline && Icon && <Icon aria-hidden />}
         <span className="truncate">
-          {tone === "passing" || tone === "failing" || text === "…" ? <>CI {text}</> : text}
+          {inline && tone === "failing" ? (
+            gt`CI failed`
+          ) : inline && Icon === MessageSquareTextIcon ? (
+            gt`Unresolved · ${{ count: text }}`
+          ) : tone === "passing" || tone === "failing" || text === "…" ? (
+            <>CI {text}</>
+          ) : (
+            text
+          )}
         </span>
       </TooltipTrigger>
       <TooltipPopup side="right">

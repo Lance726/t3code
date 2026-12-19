@@ -12633,5 +12633,7 @@
   "0f5b427987aa98b9": "Draft",
   "d5f399c77a5fde84": "Unresolved discussions",
   "7f0422f30794c013": "Partial results",
-  "1984374ea411d50a": "Unread results"
+  "1984374ea411d50a": "Unread results",
+  "eb25e783391a191f": "CI failed",
+  "8f0e9ee171182f1e": ["Unresolved · ", ["count"]]
 }
