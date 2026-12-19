@@ -413,6 +413,7 @@ import {
   WorkspaceTitlebarControls,
 } from "./chat/PanelLayoutControls";
 import type { ExpandedImagePreview } from "./chat/ExpandedImagePreview";
+import { ComposerContextUsage } from "../lite/ComposerContextUsage";
 import { ReviewControl } from "../lite/ReviewControl";
 import { NoActiveThreadState } from "./NoActiveThreadState";
 import {
@@ -4496,6 +4497,13 @@ export default function ChatView(props: ChatViewProps) {
                         : undefined
                     }
                   >
+                    {activeContextWindow &&
+                    composerMounted &&
+                    !isDraftHeroState &&
+                    !freshSessionPending &&
+                    !pendingHandoff ? (
+                      <ComposerContextUsage usage={activeContextWindow} />
+                    ) : null}
                     <ChildThreadApprovals
                       threadRef={activeThreadRef}
                       onOpenThread={onOpenRelatedThreadStable}
