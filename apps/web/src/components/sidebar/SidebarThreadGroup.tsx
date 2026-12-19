@@ -333,7 +333,7 @@ export function SidebarThreadGroup(props: {
     ? resolveHeadingStatuses(
         members.flatMap((t) => {
           const rows = props.branches?.get(scopedThreadKey(scopeThreadRef(t.environmentId, t.id)));
-          return rows ? [t, ...rows.map((row) => row.thread)] : [t];
+          return rows ? [t, ...rows.filter((row) => !row.shortcut).map((row) => row.thread)] : [t];
         }),
         localLastVisitedAtById,
       )

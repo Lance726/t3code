@@ -3999,7 +3999,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ) : null}
           {/* A scope can hide every active thread; say so even when its project still has settled ones. */}
           {showActivity ? (
-            <ActivityList threads={tree.byKey} active={routeThreadKey} onOpen={openRelated} />
+            <ActivityList
+              threads={tree.byKey}
+              snoozed={snoozedThreadKeys}
+              active={routeThreadKey}
+              onOpen={openRelated}
+            />
           ) : null}
           {showEmptyState ? (
             <div className="flex flex-col items-center gap-2 px-2 py-6 text-center text-xs text-muted-foreground/60">

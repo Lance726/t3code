@@ -37,7 +37,7 @@ export function launchedKeys(
 type Link = { readonly parent: string; readonly child: string };
 
 type Thread = EnvironmentThreadShell;
-export type Child = { key: string; thread: Thread; depth: number };
+export type Child = { key: string; thread: Thread; depth: number; shortcut?: boolean };
 export function keyOf(t: Thread) {
   return scopedThreadKey(scopeThreadRef(t.environmentId, t.id));
 }
@@ -67,6 +67,7 @@ export function indexThreads(
     if (!parents.has(child) && byKey.has(child)) parents.set(child, parent);
   const children = new Map<string, string[]>();
   const nested = new Set<string>();
+  const shortcuts = new Set<string>();
   const independent = (t: Thread) =>
     t.pinnedAt != null || t.snoozedUntil != null || t.settledOverride === "settled";
   for (const [child, parent] of parents) {
@@ -74,8 +75,9 @@ export function indexThreads(
     const p = byKey.get(parent);
     if (!p || child === parent) continue;
     if (isListedThreadLineage(t.lineage) && !t.delegatedFrom) {
-      if (folders || independent(t) || independent(p) || t.group?.id !== p.group?.id) continue;
-      nested.add(child);
+      if (t.group?.id !== p.group?.id) shortcuts.add(child);
+      else if (folders || independent(t) || independent(p)) continue;
+      else nested.add(child);
     }
     const list = children.get(parent);
     if (list) list.push(child);
@@ -96,6 +98,11 @@ export function indexThreads(
       const { key, depth } = pending.pop()!;
       if (depth) {
         if (key === root || roots.has(key)) continue;
+        // A shortcut must not claim the original row or recursively duplicate its branch.
+        if (shortcuts.has(key)) {
+          rows.push({ key, depth, thread: byKey.get(key)!, shortcut: true });
+          continue;
+        }
         roots.set(key, root);
         rows.push({ key, depth, thread: byKey.get(key)! });
       }

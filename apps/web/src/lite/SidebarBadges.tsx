@@ -24,19 +24,31 @@ const badge = Schema.Struct({
   ),
 });
 type Badge = typeof badge.Type;
+const records = Schema.Record(Schema.String, badge);
 const decode = Schema.decodeUnknownSync(
   Schema.fromJsonString(
-    Schema.Struct({
-      badges: Schema.Record(Schema.String, badge),
-    }),
+    Schema.Union([
+      Schema.Struct({ badges: records }),
+      Schema.Struct({ changed: records, removed: Schema.Array(Schema.String) }),
+    ]),
   ),
 );
-
-const listeners = new Set<() => void>();
-let data: Readonly<Record<string, Badge>> = {};
+export type Badges = Readonly<Record<string, Badge>>;
+const listeners = new Map<() => void, string | undefined>();
+let data: Badges = {};
 let parents: readonly { child: string; parent: string }[] = [];
 export function useLaunchLinks() {
   return useSyncExternalStore(subscribe, () => parents);
+}
+export function useActivityBadges() {
+  return useSyncExternalStore(subscribe, () => data);
+}
+export function applyBadgeFrame(previous: Badges, payload: string) {
+  const frame = decode(payload);
+  if ("badges" in frame) return { next: frame.badges, keys: null };
+  const next: Record<string, Badge> = { ...previous, ...frame.changed };
+  for (const key of frame.removed) delete next[key];
+  return { next, keys: new Set([...Object.keys(frame.changed), ...frame.removed]) };
 }
 let socket: WebSocket | undefined;
 let retry: number | undefined;
@@ -47,7 +59,7 @@ function reconnect() {
   delay = Math.min(delay * 2, 60000);
 }
 function start() {
-  void connect().then((client) => {
+  void connect("sidebar").then((client) => {
     if (!listeners.size || socket) {
       client.close();
       return;
@@ -62,32 +74,24 @@ function start() {
     client.onmessage = (event) => {
       if (socket !== client) return;
       try {
-        const next = decode(event.data).badges;
+        const { next, keys } = applyBadgeFrame(data, event.data);
         delay = 1000;
-        const rows: Record<string, Badge> = {};
-        for (const [key, value] of Object.entries(next)) {
-          const old = data[key];
-          rows[key] = old && JSON.stringify(old) === JSON.stringify(value) ? old : value;
+        if (!keys || [...keys].some((key) => data[key]?.parent !== next[key]?.parent)) {
+          parents = Object.entries(next).flatMap(([child, row]) =>
+            row.parent ? [{ child, parent: row.parent }] : [],
+          );
         }
-        const links = Object.entries(rows).flatMap(([child, row]) =>
-          row.parent ? [{ child, parent: row.parent }] : [],
-        );
-        if (
-          links.length !== parents.length ||
-          links.some((link) => data[link.child]?.parent !== link.parent)
-        )
-          parents = links;
-        data = rows;
-        for (const notify of listeners) notify();
+        data = next;
+        for (const [notify, key] of listeners) if (!keys || !key || keys.has(key)) notify();
       } catch {
         client.close();
       }
     };
   }, reconnect);
 }
-function subscribe(notify: () => void) {
+function subscribe(notify: () => void, key?: string) {
   if (!window.desktopBridge || window.location.protocol !== "t3code:") return () => {};
-  listeners.add(notify);
+  listeners.set(notify, key);
   if (listeners.size === 1) start();
   return () => {
     listeners.delete(notify);
@@ -118,7 +122,10 @@ export function Tag({ labels }: { labels: Badge["labels"] }) {
   );
 }
 export function ThreadTag({ threadKey }: { threadKey: string }) {
-  const value = useSyncExternalStore(subscribe, () => data[threadKey]);
+  const value = useSyncExternalStore(
+    (notify) => subscribe(notify, threadKey),
+    () => data[threadKey],
+  );
   return value ? <Tag labels={value.labels} /> : null;
 }
 
@@ -216,6 +223,9 @@ export function ThreadChecks({
   threadKey: string;
   prs: readonly ThreadPullRequestLink[];
 }) {
-  const value = useSyncExternalStore(subscribe, () => data[threadKey]);
+  const value = useSyncExternalStore(
+    (notify) => subscribe(notify, threadKey),
+    () => data[threadKey],
+  );
   return value ? <CheckBadges checks={value.checks} prs={prs} /> : null;
 }

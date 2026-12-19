@@ -1,4 +1,4 @@
-import { Tag, CheckBadges } from "./SidebarBadges";
+import { Tag, CheckBadges, applyBadgeFrame } from "./SidebarBadges";
 import "~/index.css";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
@@ -20,6 +20,7 @@ import {
   BranchToggle,
   BranchSummary,
   ActivityList,
+  ActivityInbox,
   useSessionTree,
   rememberLaunches,
 } from "./SessionTree";
@@ -342,4 +343,113 @@ it("prioritizes unresolved reviews, separates approval from CI and respects draf
   await expect.element(screen.getByText("Review required")).toBeVisible();
   await screen.rerender(renderCheck({ ci: "passing" }));
   await expect.element(screen.getByText("CI ✓")).toBeVisible();
+});
+
+it("opens a cross-group shortcut without changing the canonical row or following a cycle", async () => {
+  const cross = { ...files, group: { id: "other", name: "Backend" } };
+  const tree = indexThreads(
+    [root, cross, mcp],
+    [
+      { parent: key(root), child: key(cross) },
+      { parent: key(cross), child: key(root) },
+    ],
+  );
+  expect(tree.listed).toEqual([root, cross, mcp]);
+  expect(tree.roots.has(key(cross))).toBe(false);
+  const rows = tree.branches.get(key(root))!;
+  expect(rows.map((r) => [r.key, r.shortcut])).toEqual([[key(cross), true]]);
+  const open = vi.fn();
+  await using screen = await render(<SessionRows rows={rows} active={key(cross)} onOpen={open} />);
+  await screen.getByText("Backend").click();
+  expect(open).toHaveBeenCalledWith(ref(cross));
+  await expect.element(screen.getByRole("button")).not.toHaveAttribute("aria-current");
+});
+
+it("applies changed and removed rows and replaces old data on reconnect", () => {
+  const a = { labels: [], checks: {} };
+  const { next: initial } = applyBadgeFrame({}, JSON.stringify({ badges: { a, b: a, c: a } }));
+  const { next, keys } = applyBadgeFrame(
+    initial,
+    JSON.stringify({ changed: { b: { ...a, parent: "a" } }, removed: ["c"] }),
+  );
+  expect(keys).toEqual(new Set(["b", "c"]));
+  expect(next.a).toBe(initial.a);
+  expect(next.b?.parent).toBe("a");
+  expect(next.c).toBeUndefined();
+  expect(applyBadgeFrame(next, JSON.stringify({ badges: { c: a } })).next).toEqual({ c: a });
+});
+
+it("places each thread in one inbox section, promotes review work and skips deferred PRs", async () => {
+  const when = "2026-06-20T00:00:00.000Z";
+  const makePr = (n: number) => ({
+    host: "github.com",
+    repository: "Org/Repo",
+    number: n,
+    url: "https://github.com/Org/Repo/pull/" + n,
+    source: "manual" as const,
+    linkedAt: when,
+    stack: null,
+    snapshot: {
+      state: "open" as const,
+      title: "Update",
+      headBranch: "feature",
+      baseBranch: "main",
+      isDraft: false,
+      updatedAt: when,
+      syncedAt: when,
+    },
+  });
+  const review = { ...files, remoteWorking: true, pullRequests: [makePr(1)] };
+  const deferred = { ...mcp, pullRequests: [makePr(2)] };
+  const input = { ...root, hasPendingUserInput: true };
+  const working = makeThreadFixture({
+    id: ThreadId.make("working"),
+    title: "Working title",
+    remoteWorking: true,
+  });
+  const unread = makeThreadFixture({
+    id: ThreadId.make("result"),
+    title: "Finished title",
+    lastVisitedAt: "2026-06-19T00:00:00.000Z",
+    latestRun: {
+      runId: RunId.make("finished"),
+      status: "completed",
+      requestedAt: when,
+      startedAt: when,
+      completedAt: when,
+      assistantMessageId: null,
+    },
+  });
+  const threads = indexThreads([input, review, deferred, working, unread]).byKey;
+  const badges = {
+    [key(review)]: { labels: [], checks: { "org/repo#1": { unresolved: 2 } } },
+    [key(deferred)]: { labels: [], checks: { "org/repo#2": { ci: "failing" } } },
+  };
+  const open = vi.fn();
+  await using screen = await render(
+    <ActivityInbox
+      threads={threads}
+      snoozed={new Set([key(deferred)])}
+      badges={badges}
+      active={key(input)}
+      onOpen={open}
+    />,
+  );
+  await expect
+    .element(screen.getByRole("region", { name: "Needs attention" }).getByText("Files"))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole("region", { name: "Running" }).getByText("Working title"))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole("region", { name: "Unread results" }).getByText("Finished title"))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole("region", { name: "Running" }).getByText("Files"))
+    .not.toBeInTheDocument();
+  await expect.element(screen.getByText("MCP")).not.toBeInTheDocument();
+  await screen.getByRole("button", { name: /Next/ }).click();
+  expect(open).toHaveBeenCalledWith(ref(review));
+  await userEvent.keyboard("n");
+  expect(open).toHaveBeenCalledTimes(2);
 });
