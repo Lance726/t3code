@@ -190,3 +190,31 @@
     max-width: 3.25rem;
   }
 }
+
+.lite-inbox {
+  padding-block: 2px 12px;
+  section + section {
+    margin-block-start: 8px;
+    padding-block-start: 6px;
+    border-top: 1px solid var(--sidebar-border);
+  }
+  .lite-inbox-row {
+    padding: 3px 2px;
+    font-weight: 400;
+    .line-clamp-2 {
+      font-size: 13px;
+      font-weight: 500;
+      text-wrap: pretty;
+    }
+    line-height: 1.4;
+    svg {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+    }
+  }
+}
+
+[data-lite-child][data-shortcut] .line-clamp-2 {
+  text-wrap: balance;
+}
