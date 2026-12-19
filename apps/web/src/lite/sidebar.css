@@ -1,0 +1,96 @@
+/* Quiet Reading puts its generated tag and the agent beside the title. */
+@layer components {
+  @container quiet-nav (width > 0px) {
+    .lite-outline {
+      > span[aria-hidden] {
+        display: none;
+      }
+
+      > [data-sidebar-row] {
+        padding-block: 4px !important;
+        min-height: 32px !important;
+
+        &[aria-current="page"] {
+          box-shadow: none;
+          .lite-branch svg {
+            color: var(--link) !important;
+          }
+        }
+
+        .lite-title-line {
+          position: static !important;
+          > span[dir] {
+            text-wrap: balance !important;
+          }
+        }
+
+        .lite-branch {
+          inset-inline-start: 2px !important;
+          button {
+            width: 22px !important;
+            height: 22px !important;
+          }
+          svg {
+            width: 14px !important;
+            height: 14px !important;
+          }
+        }
+
+        &::after {
+          background: transparent !important;
+          padding-inline: 2px !important;
+          justify-self: end;
+        }
+
+        &:not(:has(a[href*="/pull/"], button[aria-label^="PR "])) {
+          &::after {
+            visibility: var(--lite-traits, visible);
+          }
+          grid-template-columns: minmax(0, 1fr) minmax(30px, auto) minmax(22px, auto) !important;
+        }
+
+        /* Anchor actions to the row so hover never changes title wrapping. */
+        .lite-title-line > span:has(> .lite-row-actions) {
+          position: static !important;
+          > span:first-child {
+            position: static !important;
+          }
+        }
+        .lite-row-actions {
+          position: absolute !important;
+          inset: 0 5px 0 auto !important;
+          margin: auto 0 !important;
+          height: 24px;
+        }
+        &:has(a[href*="/pull/"], button[aria-label^="PR "]) {
+          .lite-title-line {
+            padding-inline-end: 48px !important;
+          }
+          .lite-row-actions {
+            inset-block: 6px auto !important;
+          }
+        }
+
+        &:has(.lite-row-actions.static, .lite-row-actions :focus-visible) {
+          --lite-traits: hidden;
+        }
+        @media (any-hover: hover) {
+          &:hover:has(.lite-row-actions) {
+            --lite-traits: hidden;
+          }
+        }
+        > div.overflow-x-clip > span[aria-hidden].pointer-events-none {
+          visibility: var(--lite-traits, visible);
+        }
+      }
+
+      > [data-lite-child] > button {
+        min-height: 28px;
+        > span.text-start {
+          font-size: 12px !important;
+          line-height: 17px !important;
+        }
+      }
+    }
+  }
+}

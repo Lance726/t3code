@@ -416,7 +416,10 @@ export function SidebarThreadGroup(props: {
         )}
       >
         <ChevronDownIcon
-          className={cn("size-3 shrink-0 text-icon-muted", collapsed && "-rotate-90")}
+          className={cn(
+            "size-3 shrink-0 text-icon-muted motion-safe:transition-transform",
+            collapsed && "-rotate-90",
+          )}
         />
         {group.icon ? <ThreadGroupIcon icon={group.icon} className="size-4 shrink-0" /> : null}
         <SharedTooltipTrigger
@@ -454,6 +457,7 @@ export function SidebarThreadGroup(props: {
         <span
           className={cn(
             "flex min-w-3 justify-center text-xs font-normal text-secondary-label tabular-nums not-any-pointer-coarse:group-has-[[data-sidebar-action-for]:focus-visible]/thread-group:opacity-0 not-any-pointer-coarse:group-any-hover/thread-group:opacity-0",
+            !statuses.length && "min-w-5 rounded-md bg-sidebar-foreground/5 px-1.5 leading-4.5",
             menuOpen && "not-any-pointer-coarse:opacity-0",
           )}
         >

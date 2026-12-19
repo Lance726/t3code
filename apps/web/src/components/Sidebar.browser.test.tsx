@@ -1651,7 +1651,27 @@ it("shows a side chat once under its parent and filters across groups", async ()
   expect(parentBox.left).toBe(peerBox.left);
   expect(childBox.left).toBeGreaterThan(parentBox.left);
   expect(childBox.top).toBeGreaterThanOrEqual(parentBox.bottom);
-  await screen.getByRole("button", { name: "Collapse Shared skills" }).click();
+  const toggle = screen.getByRole("button", { name: "Collapse Shared skills" });
+  expect(toggle.element().getBoundingClientRect().right).toBeLessThanOrEqual(parentBox.left);
+
+  // Quiet Reading reserves the last two columns for a generated label and the agent.
+  const row = title.element().closest<HTMLElement>("[data-sidebar-row]")!;
+  const list = row.closest("ul")!;
+  list.style.container = "quiet-nav / inline-size";
+  style.textContent += `
+    [data-testid="sidebar-row-outline"] { display: grid; padding-inline: 27px 10px; }
+    [data-testid="sidebar-row-outline"]::after { content: "Label"; grid-area: 1 / 2; }
+  `;
+  const titleWidth = title.element().getBoundingClientRect().width;
+  await userEvent.hover(title);
+  expect(title.element().getBoundingClientRect().width).toBe(titleWidth);
+  expect(toggle.element().getBoundingClientRect().right).toBeLessThanOrEqual(
+    title.element().getBoundingClientRect().left,
+  );
+  const settle = row.querySelector('button[aria-label="Settle thread"]')!.getBoundingClientRect();
+  expect(settle.right).toBeLessThanOrEqual(row.getBoundingClientRect().right);
+  expect(settle.left).toBeGreaterThanOrEqual(title.element().getBoundingClientRect().right);
+  await toggle.click();
   await expect.element(review).not.toBeInTheDocument();
   const heading = screen.getByRole("button", { name: /^Workspace/ });
   await heading.click();

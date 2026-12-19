@@ -3,7 +3,7 @@ import { type EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
-import { ChevronRightIcon, CornerDownRightIcon } from "lucide-react";
+import { ChevronRightIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   readLocalStorageValue,
@@ -166,6 +166,7 @@ export function SessionRows({
     return (
       <span
         key={key}
+        data-lite-child={flat ? undefined : ""}
         className={key === active ? "flex rounded-md bg-sidebar-row-selected" : "flex"}
         style={{ paddingInlineStart: flat ? 0 : 14 + Math.min(depth, 4) * 12 }}
       >
@@ -177,7 +178,12 @@ export function SessionRows({
           title={thread.title}
           onClick={() => onOpen(scopeThreadRef(thread.environmentId, thread.id))}
         >
-          {flat ? null : <CornerDownRightIcon className="size-3 text-secondary-label" />}
+          {flat ? null : (
+            <span
+              aria-hidden
+              className="h-3 w-2.5 -translate-y-1 rounded-es border-s border-b border-sidebar-foreground/20"
+            />
+          )}
           <span className="min-w-0 flex-1 line-clamp-2 wrap-anywhere text-start">
             {thread.title}
           </span>
