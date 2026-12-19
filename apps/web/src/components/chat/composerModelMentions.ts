@@ -12,6 +12,7 @@ export function matchComposerModelItems(input: {
   readonly modelOptionsByInstance: ReadonlyMap<ProviderInstanceId, ReadonlyArray<ModelEsque>>;
   readonly query: string;
 }): ComposerModelItem[] {
+  if (!input.query) return [];
   const candidates: Array<{ entry: ProviderInstanceEntry; option: ModelEsque }> = [];
   for (const entry of input.instanceEntries) {
     if (!isProviderInstancePickerReady(entry)) continue;

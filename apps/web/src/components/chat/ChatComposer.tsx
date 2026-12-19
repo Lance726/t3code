@@ -2775,9 +2775,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       }
       return;
     }
-    if (item.type === "model") {
+    if (item.type === "model" || item.type === "bot") {
       if (trigger.kind !== "path") return;
-      const replacement = `${formatComposerModelMention(item.instanceId, item.model)} `;
+      const replacement =
+        item.type === "bot"
+          ? item.prompt + "\n"
+          : `${formatComposerModelMention(item.instanceId, item.model)} `;
       const replacementRangeEnd = extendReplacementRangeForTrailingSpace(
         snapshot.value,
         trigger.rangeEnd,
@@ -4900,30 +4903,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         <ComposerBanner.Column>
           <ComposerBannerStack items={shelfItems} />
           <ReadAloudBar />
-          {showComposerTopDrawer ? (
-            <ComposerBanner.Attachment>
-              <ComposerBanner.Root data-chat-composer-top-drawer="true" variant="info">
-                {pendingUserInputs.length > 0 ? (
-                  <ComposerPendingUserInputPanel
-                    pendingUserInputs={pendingUserInputs}
-                    cwd={gitCwd ?? undefined}
-                    threadRef={routeThreadRef}
-                    disabled={!canOperateThread}
-                    respondingRequestIds={
-                      activePendingIsResponding && activePendingUserInput
-                        ? [...respondingRequestIds, activePendingUserInput.requestId]
-                        : respondingRequestIds
-                    }
-                    answers={activePendingDraftAnswers}
-                    questionIndex={activePendingQuestionIndex}
-                    onToggleOption={onSelectActivePendingUserInputOption}
-                    onAdvance={onAdvanceActivePendingUserInput}
-                    onDismiss={onDismissActivePendingUserInput}
-                  />
-                ) : null}
-              </ComposerBanner.Root>
-            </ComposerBanner.Attachment>
-          ) : null}
         </ComposerBanner.Column>
         <ComposerStashBadge
           count={stashQueue.length}
@@ -4932,6 +4911,24 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           onToggleMenu={toggleStashMenuStable}
         />
       </ComposerBanner.Dock>
+      {showComposerTopDrawer ? (
+        <ComposerPendingUserInputPanel
+          pendingUserInputs={pendingUserInputs}
+          cwd={gitCwd ?? undefined}
+          threadRef={routeThreadRef}
+          disabled={!canOperateThread}
+          respondingRequestIds={
+            activePendingIsResponding && activePendingUserInput
+              ? [...respondingRequestIds, activePendingUserInput.requestId]
+              : respondingRequestIds
+          }
+          answers={activePendingDraftAnswers}
+          questionIndex={activePendingQuestionIndex}
+          onToggleOption={onSelectActivePendingUserInputOption}
+          onAdvance={onAdvanceActivePendingUserInput}
+          onDismiss={onDismissActivePendingUserInput}
+        />
+      ) : null}
       {showComposerAttachAction && !speechInput.freezesEditor ? (
         <ComposerAttachInput
           ref={composerAttachInputRef}

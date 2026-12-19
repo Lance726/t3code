@@ -241,6 +241,13 @@ import { createSidebarListMotion } from "./Sidebar.motion";
 import { createSidebarShiftGuard } from "./Sidebar.shiftGuard";
 import { pickSnoozePreset, resolveSnoozePresets, type SnoozePreset } from "./Sidebar.snooze";
 import { deriveProviderEntriesByEnvironment } from "../providerInstances";
+import {
+  ActivityList,
+  BranchToggle,
+  SessionRows,
+  LaunchObserver,
+  useSessionTree,
+} from "../lite/SessionTree";
 import { useStableCallback } from "../hooks/useStableCallback";
 import {
   resolveSidebarRouteReveal,
@@ -1232,17 +1239,26 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   });
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
   const showRecentSearches = searchFocused && !isSearchingThreads && recentSearches.length > 0;
-  const showThreadList = !isSearchingThreads && !showRecentSearches;
+  const [activityOnly, setActivityOnly] = useState(false);
+  const showActivity = activityOnly && !isSearchingThreads && !showRecentSearches;
+  const showThreadList = !isSearchingThreads && !showRecentSearches && !showActivity;
   const allThreads = useQuietThreadShells(isSearchingThreads);
   const threads =
     excludedEnvironmentIds.size === 0
       ? allThreads
       : allThreads.filter((thread) => !excludedEnvironmentIds.has(thread.environmentId));
+  const tree = useSessionTree(
+    threads,
+    routeThreadKey,
+    chosenScopeProjectKeys,
+    boringSidebarEnabled,
+  );
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
+  const displayThreads = showThreadList ? tree.listed : threads;
   const listedThreads =
     promotingDraftThreadKeys.length === 0
-      ? threads
-      : threads.map((thread) =>
+      ? displayThreads
+      : displayThreads.map((thread) =>
           promotingDraftThreadKeys.includes(threadShellKey(thread))
             ? asLaunchingThread(thread)
             : thread,
@@ -1250,7 +1266,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const routeRowThreadKey =
     routeThreadRef === null
       ? null
-      : scopedThreadKey(resolveListedAncestorThreadRef(routeThreadRef, threads));
+      : (tree.roots.get(scopedThreadKey(routeThreadRef)) ??
+        scopedThreadKey(resolveListedAncestorThreadRef(routeThreadRef, threads)));
   // The open draft's first send names its thread in place; a finalized draft reached by
   // navigation resolves through its redirect instead, and still reveals.
   const routeKeyInPlace = routeDraftThread?.promotedTo != null;
@@ -1676,6 +1693,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     });
   };
 
+  const openRelated = useStableCallback(navigateToThread);
   const navigateToDraft = (draftId: DraftId, state?: HistoryState) => {
     clearSelection();
     if (isMobile) {
@@ -1752,6 +1770,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       event.preventDefault();
       event.stopPropagation();
       if (isSearchingThreads) clearThreadSearch();
+      else if (showActivity) setActivityOnly(false);
       else event.currentTarget.blur();
       return;
     }
@@ -3760,6 +3779,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             }}
           >
             <SidebarThreadHeader
+              activityOnly={showActivity}
+              onToggleActivity={() => {
+                clearThreadSearch();
+                setSearchFocused(false);
+                setActivityOnly(!showActivity);
+              }}
               hasProjects={projects.length > 0 || excludedIds.length > 0}
               projectScope={
                 <SidebarProjectScopeMenu
@@ -3794,6 +3819,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               activeSearchResultIndex={activeSearchResultIndex}
               onClearSearch={clearThreadSearch}
             />
+            {routeThreadRef ? <LaunchObserver current={routeThreadRef} /> : null}
           </SidebarGroup>
         }
       >
@@ -3959,6 +3985,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             )
           ) : null}
           {/* A scope can hide every active thread; say so even when its project still has settled ones. */}
+          {showActivity ? (
+            <ActivityList threads={tree.byKey} active={routeThreadKey} onOpen={openRelated} />
+          ) : null}
           {showEmptyState ? (
             <div className="flex flex-col items-center gap-2 px-2 py-6 text-center text-xs text-muted-foreground/60">
               {projects.length === 0 ? (
@@ -4025,7 +4054,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   // controls.
                   role="presentation"
                   className={cn(
-                    "relative flex flex-col gap-px",
+                    "relative flex flex-col gap-px [&_[data-thread-item]>[data-sidebar-row]]:after:opacity-80",
                     sidebarListItems.length > 0 && "flex-1",
                     actionSweep !== null && "**:pointer-events-none",
                     // Projected rows (two boundary labels, two hints) extend the scroll range; a range that
@@ -4059,6 +4088,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       const isCard =
                         section === "active" || section === "pinned" || section === "working";
                       const outline = outlines.get(threadKey);
+                      const children = tree.branches.get(threadKey);
+                      const expanded = tree.expanded.has(threadKey);
                       const rowVariant = outline
                         ? "outline"
                         : folderRow
@@ -4071,6 +4102,25 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       return (
                         <MemoSortableThreadRow
                           key={threadKey}
+                          branchToggle={
+                            children ? (
+                              <BranchToggle
+                                thread={thread}
+                                rows={children}
+                                open={expanded}
+                                toggle={tree.toggle}
+                              />
+                            ) : null
+                          }
+                          sessionRows={
+                            children && expanded ? (
+                              <SessionRows
+                                rows={children}
+                                active={routeThreadKey}
+                                onOpen={openRelated}
+                              />
+                            ) : null
+                          }
                           sortableId={threadKey}
                           contextDrag={isContextDrag}
                           sortableDisabled={
@@ -4130,7 +4180,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               : null
                           }
                           wokeAt={threadWokeAt(thread, { now: snoozeNow })}
-                          isActive={routeRowThreadKey === threadKey}
+                          isActive={
+                            routeRowThreadKey === threadKey &&
+                            !(
+                              expanded &&
+                              routeThreadKey !== threadKey &&
+                              children?.some((row) => row.key === routeThreadKey)
+                            )
+                          }
                           revealRef={routeRowThreadKey === threadKey ? revealActiveRow : undefined}
                           isRouteThread={routeThreadKey === threadKey}
                           readOpensPullRequestsInRightPanel={readOpensPullRequestsInRightPanel}
@@ -4203,6 +4260,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           <SidebarThreadGroup
                             key={outline.id}
                             outline={outline}
+                            branches={tree.branches}
                             tint={groupTintEnabled ? groupIconColor(outline.group.icon) : undefined}
                             canEdit={canOperateThreads(outline.members)}
                             canSettle={canOperateThreads(outline.members, true)}

@@ -1,7 +1,7 @@
 import { EnvironmentId, RuntimeRequestId, ThreadId } from "@t3tools/contracts";
 import type { ReactNode } from "react";
 import { expect, it, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
 
@@ -239,4 +239,55 @@ it("shows the next question from the top after the previous one was scrolled", a
 
   const current = document.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]')!;
   expect(current.scrollTop).toBe(0);
+});
+
+it("keeps the last long option clickable above the answer field in a short window", async () => {
+  const old = { width: window.innerWidth, height: window.innerHeight };
+  await page.viewport(480, 420);
+  try {
+    const onToggle = vi.fn(() => true);
+    const options = Array.from({ length: 9 }, (_, i) => ({
+      label: "Choice " + (i + 1),
+      description: "A long description that wraps on a small screen. ".repeat(2),
+    }));
+    const testPrompt = {
+      ...prompt,
+      questions: [
+        {
+          ...prompt.questions[0]!,
+          question: "Which option should we use for the next update? ".repeat(3),
+          options,
+        },
+      ],
+    };
+    await using screen = await render(
+      <div className="fixed inset-x-3 bottom-3 rounded-2xl border bg-card">
+        <ComposerPendingUserInputPanel
+          pendingUserInputs={[testPrompt]}
+          cwd={undefined}
+          threadRef={threadRef}
+          respondingRequestIds={[]}
+          answers={{}}
+          questionIndex={0}
+          onToggleOption={onToggle}
+          onAdvance={vi.fn()}
+          onDismiss={vi.fn()}
+        />
+        <textarea className="block h-28 w-full" aria-label="Answer" />
+      </div>,
+    );
+    const last = screen.getByRole("button", { name: /Choice 9/ });
+    await last.click();
+    expect(onToggle).toHaveBeenCalledWith("question", "Choice 9");
+    const answer = screen.getByRole("textbox").element().getBoundingClientRect();
+    const option = last.element().getBoundingClientRect();
+    expect(option.bottom).toBeLessThan(answer.top);
+    expect(option.top).toBeGreaterThanOrEqual(0);
+    expect(
+      screen.container.querySelector("[data-chat-composer-top-drawer]")!.getBoundingClientRect()
+        .top,
+    ).toBeGreaterThanOrEqual(0);
+  } finally {
+    await page.viewport(old.width, old.height);
+  }
 });

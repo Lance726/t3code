@@ -58,19 +58,27 @@ export const ComposerPendingUserInputPanel = memo(function ComposerPendingUserIn
   if (!activePrompt) return null;
 
   return (
-    <ComposerPendingUserInputCard
-      key={activePrompt.requestId}
-      prompt={activePrompt}
-      cwd={cwd}
-      threadRef={threadRef}
-      disabled={disabled}
-      isResponding={respondingRequestIds.includes(activePrompt.requestId)}
-      answers={answers}
-      questionIndex={questionIndex}
-      onToggleOption={onToggleOption}
-      onAdvance={onAdvance}
-      onDismiss={onDismiss}
-    />
+    <ComposerBanner.Root
+      detached
+      data-chat-composer-top-drawer="true"
+      variant="info"
+      className="rounded-t-2xl bg-card px-2 py-2 before:hidden"
+    >
+      <ComposerPendingUserInputCard
+        key={activePrompt.requestId}
+        prompt={activePrompt}
+        cwd={cwd}
+        threadRef={threadRef}
+        disabled={disabled}
+        isResponding={respondingRequestIds.includes(activePrompt.requestId)}
+        answers={answers}
+        questionIndex={questionIndex}
+        onToggleOption={onToggleOption}
+        onAdvance={onAdvance}
+        onDismiss={onDismiss}
+      />
+      <div aria-hidden="true" className="mx-2 mt-2 h-px bg-border" />
+    </ComposerBanner.Root>
   );
 });
 
@@ -313,8 +321,12 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
       </CollapsibleTrigger>
       <CollapsiblePanel>
         {/* A new question starts at the top, not at the previous question's scroll offset. */}
-        <ComposerBanner.Scroll key={activeQuestion.id}>
-          <ComposerBanner.Body className="ps-6 pe-4 pb-1 wrap-anywhere sm:ps-5.5">
+        <ComposerBanner.Scroll
+          key={activeQuestion.id}
+          scrollFade={false}
+          className="max-h-[min(28rem,45dvh,max(6rem,100dvh-17rem))]"
+        >
+          <ComposerBanner.Body className="ps-6 pe-4 pb-2 wrap-anywhere sm:ps-5.5">
             <div id={questionTextId}>
               <ChatMarkdown
                 text={activeQuestion.question}

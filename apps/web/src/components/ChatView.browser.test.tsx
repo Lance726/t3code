@@ -641,7 +641,11 @@ it("/side sends the draft's attachments and context, and keeps them when it does
         expect.objectContaining({ type: "message.dispatch", ...fields }),
       ),
     );
-    await expect.element(sideChatTabs).toHaveLength(openTabs);
+    await expect
+      .poll(() =>
+        sideChatTabs.elements().filter((button) => button.closest("[data-right-panel-tab-list]")),
+      )
+      .toHaveLength(openTabs);
   };
 
   await sendImageToSideChat();

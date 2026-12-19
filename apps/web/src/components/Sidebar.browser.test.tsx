@@ -1583,3 +1583,86 @@ describe("sidebar thread project name", () => {
       .toBeInTheDocument();
   });
 });
+
+it("shows a side chat once under its parent and filters across groups", async () => {
+  using stack = new DisposableStack();
+  const style = document.createElement("style");
+  style.textContent = appCss;
+  document.head.append(style);
+  stack.defer(() => style.remove());
+  const proj = project("test");
+  const shared = {
+    environmentId: proj.environmentId,
+    projectId: proj.id,
+    group: { id: "inline", name: "Workspace" },
+  };
+  const parent = makeThreadFixture({
+    ...shared,
+    id: ThreadId.make("main"),
+    title: "Shared skills",
+  });
+  const child = makeThreadFixture({
+    ...shared,
+    id: ThreadId.make("branch"),
+    title: "Checkout code review",
+    remoteWorking: true,
+    lineage: {
+      parentThreadId: parent.id,
+      rootThreadId: parent.id,
+      relationshipToParent: "fork",
+      sideChat: true,
+    },
+  });
+  const other = makeThreadFixture({
+    ...shared,
+    id: ThreadId.make("other"),
+    group: { id: "another", name: "Platform" },
+    title: "Permissions",
+    hasPendingUserInput: true,
+  });
+  const threadRef = scopeThreadRef(parent.environmentId, parent.id);
+  vi.mocked(useProjects).mockReturnValue([proj]);
+  vi.mocked(useQuietThreadShells).mockReturnValue([parent, child, other]);
+  vi.mocked(useThreadRouteTarget).mockReturnValue({ kind: "server", threadRef });
+  vi.mocked(useHandleNewThread).mockReturnValue({
+    activeDraftThread: null,
+    activeThread: null,
+    defaultProjectRef: null,
+    defaultProjectFallbackReady: true,
+    handleNewThread: vi.fn(),
+    routeDraftId: null,
+    routeThreadRef: threadRef,
+  });
+  await using screen = await render(
+    <SidebarProvider>
+      <div className="flex w-64 min-w-0 flex-col overflow-hidden">
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </div>
+    </SidebarProvider>,
+  );
+  const title = screen.getByText("Shared skills");
+  await expect.element(title).toBeVisible();
+  const review = screen.getByText("Checkout code review");
+  await expect.element(review).toBeVisible();
+  expect(review.element().closest("li")).toBe(title.element().closest("li"));
+  const parentBox = title.element().getBoundingClientRect();
+  const peerBox = screen.getByText("Permissions").element().getBoundingClientRect();
+  const childBox = review.element().getBoundingClientRect();
+  expect(parentBox.left).toBe(peerBox.left);
+  expect(childBox.left).toBeGreaterThan(parentBox.left);
+  expect(childBox.top).toBeGreaterThanOrEqual(parentBox.bottom);
+  await screen.getByRole("button", { name: "Collapse Shared skills" }).click();
+  await expect.element(review).not.toBeInTheDocument();
+  const heading = screen.getByRole("button", { name: /^Workspace/ });
+  await heading.click();
+  await expect.element(heading).toHaveAttribute("aria-expanded", "false");
+  expect(heading.element().textContent).toMatch(/Working[ ]*1/);
+  await heading.click();
+  const activity = screen.getByRole("button", { name: "Activity" });
+  await activity.click();
+  await expect.element(title).not.toBeInTheDocument();
+  await expect.element(review).toBeVisible();
+  await expect.element(screen.getByText("Permissions")).toBeVisible();
+  await activity.click();
+  await expect.element(title).toBeVisible();
+});

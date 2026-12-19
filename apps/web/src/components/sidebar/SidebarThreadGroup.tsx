@@ -1,3 +1,4 @@
+import type { Child } from "../../lite/relations";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
@@ -89,6 +90,7 @@ interface Outline {
 // Lower is more urgent. A status left out, like offline, leaves the heading its count.
 const HEADING_STATUS_RANK: Partial<Record<ThreadListStatus, number>> = {
   input: 0,
+  action: 0,
   approval: 1,
   request: 2,
   limited: 2,
@@ -99,13 +101,15 @@ const HEADING_STATUS_RANK: Partial<Record<ThreadListStatus, number>> = {
 };
 const UNREAD_DONE_RANK = 6;
 
-/** The status of the member whose row status is most urgent, or null when none has one. */
-function resolveHeadingStatus(
+/** Count attention, work and unread results separately, using the most urgent icon in each category. */
+function resolveHeadingStatuses(
   members: readonly Thread[],
   localLastVisitedAtById: Readonly<Record<string, string>>,
 ) {
-  let best: { status: ThreadListStatus; unread: boolean; goal: boolean; rank: number } | null =
-    null;
+  const counts = new Map<
+    number,
+    { status: ThreadListStatus; unread: boolean; goal: boolean; rank: number; count: number }
+  >();
   for (const thread of members) {
     const lastVisitedAt = resolveThreadLastVisitedAt(
       thread.lastVisitedAt,
@@ -116,11 +120,20 @@ function resolveHeadingStatus(
     const unread = status === "ready" && hasUnseenCompletion(row);
     const rank =
       status === "ready" ? (unread ? UNREAD_DONE_RANK : undefined) : HEADING_STATUS_RANK[status];
-    if (rank !== undefined && (best === null || rank < best.rank)) {
-      best = { status, unread, goal: thread.goal?.status === "active", rank };
-    }
+    if (rank === undefined) continue;
+    const bucket = rank < 4 ? 0 : rank < 6 ? 1 : 2;
+    const prev = counts.get(bucket);
+    if (!prev || rank < prev.rank)
+      counts.set(bucket, {
+        status,
+        unread,
+        goal: thread.goal?.status === "active",
+        rank,
+        count: (prev?.count ?? 0) + 1,
+      });
+    else prev.count++;
   }
-  return best;
+  return [...counts.values()].sort((a, b) => a.rank - b.rank);
 }
 
 /** The group of a heading's row id. Undefined for a thread row. */
@@ -147,7 +160,9 @@ function sidebarOutlines(
   settledThreads: readonly Thread[],
   loadedThreads: readonly Thread[],
 ) {
-  const result = new Map<string, Outline>();
+  const outlines = new Map<string, Outline>();
+  const groupOutlines = new Map<string, Outline>();
+  const groupOutlinesByGroup = new Map<string, Outline>();
   const settledGroups = threadGroups(settledThreads);
   // A group's icon lives on its members; the first that has one shows in every section.
   const groupIcons = new Map<string, NonNullable<ThreadGroup["icon"]>>();
@@ -175,10 +190,12 @@ function sidebarOutlines(
             ? (members[0]!.snoozedUntil ?? null)
             : null,
       };
-      for (const key of keys) result.set(key, outline);
+      groupOutlines.set(id, outline);
+      groupOutlinesByGroup.set(groupId, outline);
+      for (const key of keys) outlines.set(key, outline);
     }
   }
-  return result;
+  return { outlines, groupOutlines, groupOutlinesByGroup };
 }
 
 const COLLAPSED_GROUPS_KEY = "t3code:sidebar:collapsed-groups";
@@ -216,7 +233,7 @@ export function useSidebarOutlines(input: {
         : [...ids, key].slice(-MAX_COLLAPSED_GROUPS),
     );
   };
-  const outlines = sidebarOutlines(
+  const { outlines, groupOutlines, groupOutlinesByGroup } = sidebarOutlines(
     input.sections,
     new Set(stored),
     routeKey,
@@ -227,11 +244,8 @@ export function useSidebarOutlines(input: {
     /** By thread key. */
     outlines,
     /** By heading row id. */
-    groupOutlines: new Map([...outlines.values()].map((outline) => [outline.id, outline])),
-    /** By group id. A group with rows in two sections has two outlines; either names it. */
-    groupOutlinesByGroup: new Map(
-      [...outlines.values()].map((outline) => [outline.group.id, outline]),
-    ),
+    groupOutlines,
+    groupOutlinesByGroup,
     toggleGroup,
     // A collapsed group still shows the open thread's row, so settling it finds the thread after it.
     orderedThreadKeys: threadKeys.filter(
@@ -242,6 +256,7 @@ export function useSidebarOutlines(input: {
 
 export function SidebarThreadGroup(props: {
   outline: Outline;
+  branches?: ReadonlyMap<string, readonly Child[]>;
   canEdit: boolean;
   canSettle: boolean;
   canPin: boolean;
@@ -314,12 +329,15 @@ export function SidebarThreadGroup(props: {
   const localLastVisitedAtById = useUiStateStore((state) =>
     collapsed ? state.threadLastVisitedAtById : null,
   );
-  const headingStatus = localLastVisitedAtById
-    ? resolveHeadingStatus(members, localLastVisitedAtById)
-    : null;
-  const status = headingStatus
-    ? resolveThreadStatusPresentation(gt, { ...headingStatus, woke: false })
-    : null;
+  const statuses = localLastVisitedAtById
+    ? resolveHeadingStatuses(
+        members.flatMap((t) => {
+          const rows = props.branches?.get(scopedThreadKey(scopeThreadRef(t.environmentId, t.id)));
+          return rows ? [t, ...rows.map((row) => row.thread)] : [t];
+        }),
+        localLastVisitedAtById,
+      )
+    : [];
   const pullRequestCount = threadGroupPullRequestCount(members);
   const pullRequestLabel = `${pullRequestCount}${props.outline.partial ? "+" : ""}`;
   const { listeners, node, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -439,14 +457,22 @@ export function SidebarThreadGroup(props: {
             menuOpen && "not-any-pointer-coarse:opacity-0",
           )}
         >
-          {status ? (
-            <>
-              <TopStatusIcon
-                icon={status.icon}
-                className={status.icon === "waiting" ? "text-info-foreground" : status.className}
-              />
-              <span className="sr-only">{status.label}</span>
-            </>
+          {statuses.length ? (
+            statuses.map((item) => {
+              const status = resolveThreadStatusPresentation(gt, { ...item, woke: false });
+              return status ? (
+                <span key={item.rank} className="ms-1.5 inline-flex items-center gap-0.5">
+                  <TopStatusIcon
+                    icon={status.icon}
+                    className={
+                      status.icon === "waiting" ? "text-info-foreground" : status.className
+                    }
+                  />
+                  <span className="sr-only">{status.label}</span>
+                  {item.count}
+                </span>
+              ) : null;
+            })
           ) : (
             <>
               {members.length}
