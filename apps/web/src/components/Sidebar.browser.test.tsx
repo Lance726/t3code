@@ -50,7 +50,7 @@ import {
   useServerConfigs,
 } from "../state/entities";
 import { projectFaviconUrlAtom } from "../state/assets";
-import { useEnvironmentIdentities } from "../state/environments";
+import { useEnvironmentIdentities, useEnvironmentMachines } from "../state/environments";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useThreadRunningTerminalIds } from "../state/terminalSessions";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
@@ -1591,6 +1591,25 @@ it("shows a side chat once under its parent and filters across groups", async ()
   document.head.append(style);
   stack.defer(() => style.remove());
   const proj = project("test");
+  const previousSettings = getClientSettings();
+  stack.defer(() => __setClientSettingsForTests(previousSettings));
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    sidebarRowLayout: {
+      top: ["projectIcon", "projectName", "time"],
+      middle: ["title"],
+      bottom: ["environment:compact", "spacer", "pullRequest", "agents"],
+    },
+  });
+  vi.mocked(useEnvironmentIdentities).mockReturnValue([
+    { environmentId: proj.environmentId, label: "This Mac" },
+  ]);
+  vi.mocked(useEnvironmentMachines).mockReturnValue(new Map([[proj.environmentId, "laptop"]]));
+  stack.defer(() => vi.mocked(useEnvironmentIdentities).mockRestore());
+  stack.defer(() => vi.mocked(useEnvironmentMachines).mockRestore());
+  const config = { environment: { capabilities: {} } } as unknown as EnvironmentServerConfig;
+  vi.mocked(useServerConfigs).mockReturnValue(new Map([[proj.environmentId, config]]));
+  stack.defer(() => vi.mocked(useServerConfigs).mockRestore());
   const shared = {
     environmentId: proj.environmentId,
     projectId: proj.id,
@@ -1656,6 +1675,8 @@ it("shows a side chat once under its parent and filters across groups", async ()
 
   // Quiet Reading reserves the last two columns for a generated label and the agent.
   const row = title.element().closest<HTMLElement>("[data-sidebar-row]")!;
+  const machine = row.querySelector('[aria-label="This Mac"]')!;
+  expect(machine).toBeVisible();
   const list = row.closest("ul")!;
   list.style.container = "quiet-nav / inline-size";
   style.textContent += `
@@ -1664,6 +1685,7 @@ it("shows a side chat once under its parent and filters across groups", async ()
   `;
   const titleWidth = title.element().getBoundingClientRect().width;
   await userEvent.hover(title);
+  expect(machine).not.toBeVisible();
   expect(title.element().getBoundingClientRect().width).toBe(titleWidth);
   expect(toggle.element().getBoundingClientRect().right).toBeLessThanOrEqual(
     title.element().getBoundingClientRect().left,
