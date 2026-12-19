@@ -109,5 +109,26 @@ export function indexThreads(
   // A cycle or missing ancestor must never remove the last navigable row.
   for (const key of nested) if (!roots.has(key)) nested.delete(key);
   const listed = nested.size ? threads.filter((t) => !nested.has(keyOf(t))) : threads;
-  return { byKey, branches, roots, listed };
+  // A manual move can reunite siblings even when different groups keep them apart in the tree.
+  function relatedForGrouping(root: string) {
+    const result: Thread[] = [];
+    const family = new Set([root]);
+    for (const parent of family) {
+      for (const [child, source] of parents) {
+        if (source !== parent || family.has(child)) continue;
+        const thread = byKey.get(child);
+        if (
+          !thread ||
+          thread.delegatedFrom ||
+          !isListedThreadLineage(thread.lineage) ||
+          thread.settledOverride === "settled"
+        )
+          continue;
+        family.add(child);
+        result.push(thread);
+      }
+    }
+    return result;
+  }
+  return { byKey, branches, roots, listed, relatedForGrouping };
 }

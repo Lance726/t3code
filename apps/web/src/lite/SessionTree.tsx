@@ -24,7 +24,7 @@ import {
   hasUnseenCompletion,
   resolveThreadListRowStatus,
 } from "@t3tools/client-runtime/state/thread-status";
-import { ThreadTag, ThreadChecks } from "./SidebarBadges";
+import { ThreadTag, ThreadChecks, useLaunchLinks } from "./SidebarBadges";
 import { useStableCallback } from "../hooks/useStableCallback";
 
 const Links = Schema.Array(Schema.Struct({ parent: Schema.String, child: Schema.String }));
@@ -86,7 +86,13 @@ export function useSessionTree(
   folders: boolean,
 ) {
   const [links] = useLocalStorage(storageKey, empty, Links);
-  const tree = indexThreads(threads, links, scope, folders);
+  const launches = useLaunchLinks();
+  const tree = indexThreads(
+    threads,
+    launches.length ? [...launches, ...links] : links,
+    scope,
+    folders,
+  );
   const visits = useUiStateStore((s) => s.threadLastVisitedAtById);
   const [overrides, setOverrides] = useState(new Map<string, boolean>());
   const [last, setLast] = useState(active);

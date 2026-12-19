@@ -20,6 +20,7 @@ export type ThreadActionMenuId =
   | "snooze"
   | `snooze:${string}`
   | "unsnooze"
+  | "group-related"
   | GroupMenuId
   | "rename"
   | "regenerate-title"
@@ -152,6 +153,7 @@ export type SidebarThreadMenuState = Omit<
   ThreadActionMenuState,
   "canFind" | "autoSettleEnabled" | "groups" | "supports"
 > & {
+  readonly groupRelated?: boolean;
   readonly supports: Omit<ThreadActionMenuState["supports"], "autoSettleOptOut">;
   /** Delete asks first only while the confirm setting is on, so only then does it read Delete…. */
   readonly confirmsDelete: boolean;
@@ -423,6 +425,9 @@ export function buildSidebarThreadMenuItems(
             id: "group" as const,
             label: state.grouped ? resolve(msg("Move to group…")) : resolve(msg("Add to group…")),
           },
+          ...(state.groupRelated
+            ? [{ id: "group-related" as const, label: resolve(msg("Group related threads…")) }]
+            : []),
           ...(state.grouped
             ? [{ id: "ungroup" as const, label: resolve(msg("Remove from group")) }]
             : []),

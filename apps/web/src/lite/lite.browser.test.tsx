@@ -131,7 +131,10 @@ it("respects native parents, nested branches, environment boundaries and archive
   const pinned = { ...files, pinnedAt: "2026-01-01" };
   expect(indexThreads([root, pinned], links).listed).toEqual([root, pinned]);
   const separate = { ...files, group: { id: "other", name: "Other" } };
-  expect(indexThreads([root, separate], links).listed).toEqual([root, separate]);
+  const separateIndex = indexThreads([root, separate, fork], links);
+  expect(separateIndex.listed).toEqual([root, separate, fork]);
+  expect(separateIndex.relatedForGrouping(key(root))).toEqual([separate, fork]);
+  expect(index.relatedForGrouping(key(root))).toEqual([files, fork]);
 });
 
 const instanceId = ProviderInstanceId.make("codex");
@@ -297,10 +300,46 @@ it("renders labels and only shows checks for the right open repository and PR", 
     </>,
   );
   await expect.element(screen.getByText("调研")).toBeVisible();
-  await expect.element(screen.getByText("CI ✓")).toBeVisible();
+  await expect.element(screen.getByText("CI ✓")).not.toBeInTheDocument();
   await expect.element(screen.getByText("@team")).toBeVisible();
+  await screen.rerender(
+    <CheckBadges checks={checks} prs={[pr, { ...pr, repository: "space/tools" }]} />,
+  );
+  await expect.element(screen.getByText("CI ×")).toBeVisible();
+  await expect.element(screen.getByText("@team")).not.toBeInTheDocument();
   await screen.rerender(
     <CheckBadges checks={checks} prs={[{ ...pr, snapshot: { state: "merged" } }]} />,
   );
-  await expect.element(screen.getByText("CI ✓")).not.toBeInTheDocument();
+  await expect.element(screen.getByRole("img")).not.toBeInTheDocument();
+});
+
+it("prioritizes unresolved reviews, separates approval from CI and respects drafts", async () => {
+  const renderCheck = (state: {
+    ci: string;
+    draft?: boolean;
+    unresolved?: number;
+    approvalPending?: boolean;
+    changesRequested?: boolean;
+    moreThreads?: boolean;
+  }) => (
+    <CheckBadges
+      checks={{ "org/repo#1": state }}
+      prs={[{ repository: "org/repo", number: 1, snapshot: { state: "open" } }]}
+    />
+  );
+  const passed = { ci: "passing", approvalPending: true };
+  await using screen = await render(renderCheck({ ...passed, unresolved: 2 }));
+  await expect
+    .element(screen.getByRole("img", { name: /Unresolved discussions · 2.*Review required/ }))
+    .toBeVisible();
+  await screen.rerender(renderCheck({ ...passed, unresolved: 3, moreThreads: true, draft: true }));
+  await expect.element(screen.getByText("3+")).toBeVisible();
+  await screen.rerender(renderCheck({ ...passed, draft: true }));
+  await expect.element(screen.getByText("Draft")).toBeVisible();
+  await screen.rerender(renderCheck({ ...passed, changesRequested: true }));
+  await expect.element(screen.getByText("Changes requested")).toBeVisible();
+  await screen.rerender(renderCheck(passed));
+  await expect.element(screen.getByText("Review required")).toBeVisible();
+  await screen.rerender(renderCheck({ ci: "passing" }));
+  await expect.element(screen.getByText("CI ✓")).toBeVisible();
 });

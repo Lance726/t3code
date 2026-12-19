@@ -17,6 +17,7 @@ import { readEnvironmentThreadGroupsEnabled, readThreadShells } from "../state/e
 import { environmentThreadShells, threadEnvironment } from "../state/threads";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { textDirection } from "../textDirection";
+import { Checkbox } from "./ui/checkbox";
 import { Button } from "./ui/button";
 import { DialogWindow } from "./DialogWindow";
 import {
@@ -37,7 +38,7 @@ const GroupIconEditor = lazy(() => import("./ThreadGroupIconEditor"));
 
 type Thread = EnvironmentThreadShell;
 type Request =
-  | { kind: "add"; threads: readonly Thread[] }
+  | { kind: "add"; threads: readonly Thread[]; related?: boolean }
   | { kind: "rename" | "dissolve"; threads: readonly Thread[]; group: ThreadGroup };
 
 const useRequest = create<{ request: (Request & { key: string }) | null }>(() => ({
@@ -154,6 +155,8 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
   const [pendingThreads, setPendingThreads] = useState(
     request.kind === "add" ? request.threads : [],
   );
+  const [excluded, setExcluded] = useState(new Set<Thread>());
+  const selected = pendingThreads.filter((t) => !excluded.has(t));
   const setGroups = useSetThreadGroups();
   const removing = request.kind === "dissolve";
   const groupName = threadGroupName(name);
@@ -168,13 +171,14 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
     // A rename or ungroup covers every member, including threads a filter or the archive hides.
     const targets =
       request.kind === "add"
-        ? pendingThreads
+        ? selected
         : readThreadShells().filter((thread) => thread.group?.id === request.group.id);
     const failed = await setGroups(targets.map((thread) => ({ thread, group: target })));
     if (failed.length === 0) {
       close();
       return;
     }
+    setExcluded(new Set());
     setPendingThreads(failed.map((change) => change.thread));
     setBusy(false);
   };
@@ -182,7 +186,7 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
   const title =
     request.kind === "rename" ? gt`Edit group` : removing ? gt`Ungroup threads` : gt`Add to group`;
   const submit = () => {
-    if (busy) return;
+    if (busy || (request.kind === "add" && !selected.length)) return;
     if (removing) return void apply(null);
     if (groupName === null || icon === null) return;
     void apply(
@@ -224,6 +228,35 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
             ) : null}
           </DialogHeader>
           <DialogPanel>
+            {request.kind === "add" && request.related && (
+              <div className="mb-3 max-h-36 overflow-y-auto">
+                {pendingThreads.map((t) => (
+                  <label
+                    key={t.environmentId + ":" + t.id}
+                    className="flex min-h-7 items-center gap-2 text-sm"
+                  >
+                    <Checkbox
+                      disabled={busy}
+                      checked={!excluded.has(t)}
+                      onCheckedChange={(checked) => {
+                        const next = new Set(excluded);
+                        if (checked) next.delete(t);
+                        else next.add(t);
+                        setExcluded(next);
+                      }}
+                    />
+                    <span className="min-w-0 flex-1 truncate" dir="auto">
+                      {t.title}
+                    </span>
+                    {t.group && (
+                      <span className="max-w-28 truncate text-xs text-secondary-label">
+                        {t.group.name}
+                      </span>
+                    )}
+                  </label>
+                ))}
+              </div>
+            )}
             {request.kind === "rename" ? (
               <Suspense fallback={<div className="h-[34rem]" />}>
                 <GroupIconEditor
@@ -251,7 +284,7 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
                 {groups
                   .filter(
                     (g) =>
-                      request.threads.some((t) => t.group?.id !== g.id) &&
+                      selected.some((t) => t.group?.id !== g.id) &&
                       g.name.toLowerCase().includes((groupName ?? "").toLowerCase()),
                   )
                   .map((g) => (
@@ -280,7 +313,11 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
             </Button>
             <Button
               type="submit"
-              disabled={busy || (!removing && (groupName === null || icon === null))}
+              disabled={
+                busy ||
+                (request.kind === "add" && !selected.length) ||
+                (!removing && (groupName === null || icon === null))
+              }
             >
               {removing
                 ? title

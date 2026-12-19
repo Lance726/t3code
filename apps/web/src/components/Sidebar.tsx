@@ -3390,6 +3390,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           thread.environmentId,
           messages,
         );
+        const related = fromSearch ? [] : tree.relatedForGrouping(threadKey);
+        const family = [thread, ...related];
         // The menu item the user reads decides the action, also when the pop-out closes meanwhile.
         const wasPoppedOut = isThreadPoppedOut(threadRef);
         const clicked = await settlePromise(() =>
@@ -3402,7 +3404,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 ),
                 canTriage: threadTriagePermitted(threadRef.environmentId),
                 ...(readEnvironmentThreadGroupsEnabled(thread.environmentId)
-                  ? { grouped: !!thread.group }
+                  ? {
+                      grouped: !!thread.group,
+                      groupRelated:
+                        related.length > 0 &&
+                        canOperateThreads(family) &&
+                        joinableGroups(family) !== null,
+                    }
                   : {}),
                 branch: thread.branch ?? null,
                 isPinned,
@@ -3464,6 +3472,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           return;
         }
         switch (clicked.value) {
+          case "group-related":
+            if (related.length && checkThreadOperations(family, false, messages))
+              openThreadGroupDialog({ kind: "add", threads: family, related: true });
+            return;
           case "group":
             openThreadGroupDialog({ kind: "add", threads: [thread] });
             return;
