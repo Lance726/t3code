@@ -14649,6 +14649,8 @@
   "0f5b427987aa98b9": "Brouillon",
   "d5f399c77a5fde84": "Discussions non résolues",
   "7f0422f30794c013": "Résultats partiels",
+  "eb25e783391a191f": "Échec CI",
+  "8f0e9ee171182f1e": ["Non résolus · ", ["count"]],
   "b2ba395d5f642f3f": "Revue requise",
   "dc7b9a7105f8a050": "Aucune revue",
   "7b3f43b0c3409434": "Réussies",

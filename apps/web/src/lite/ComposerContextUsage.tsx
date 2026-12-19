@@ -1,7 +1,8 @@
+import { Button } from "../components/ui/button";
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
 import { useGT, useMessages } from "gt-react";
 import { formatContextWindowCompactionMessage } from "../components/chat/compaction.logic";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../components/ui/tooltip";
+import { Popover, PopoverPopup, PopoverTrigger } from "../components/ui/popover";
 import { useFormattingLocale } from "../i18n/I18nProvider";
 import { formatContextWindowTokens } from "../lib/contextWindow";
 import { cn } from "../lib/utils";
@@ -24,28 +25,29 @@ export function ComposerContextUsage({
     limit === null
       ? gt`${{ usedTokens: usedTokens.toLocaleString(locale) }} tokens used`
       : gt`${{ used: usedTokens.toLocaleString(locale) }} of ${{ max: limit.toLocaleString(locale) }} tokens`;
+  const label = gt({ context: "context window row label" })`Context`;
+  const compact =
+    formatContextWindowTokens(usedTokens, locale) +
+    (limit !== null ? ` / ${formatContextWindowTokens(limit, locale)}` : "");
   return (
-    <div className="pointer-events-none flex justify-end px-2 pb-1 group-has-[[data-chat-composer-mobile-collapsed=true]]/composer-stack:hidden">
-      <Tooltip>
-        <TooltipTrigger
-          render={<span tabIndex={0} />}
-          data-testid="composer-context-usage"
-          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-md bg-background/95 px-1.5 text-xs leading-4 text-secondary-label tabular-nums select-none"
+    <Popover>
+      <PopoverTrigger
+        render={<Button variant="ghost-muted" type="button" size="xs" />}
+        openOnHover
+        data-testid="composer-context-usage"
+        aria-label={label + " · " + exact}
+        className="group-has-[[data-chat-composer-mobile-collapsed=true]]/composer-stack:hidden"
+      >
+        <span
+          className={cn(
+            "lite-usage",
+            percent !== null && percent >= 80 ? "text-warning-foreground" : "text-secondary-label",
+          )}
         >
-          {gt({ context: "context window row label" })`Context`}
-          <span>
-            {formatContextWindowTokens(usedTokens, locale)}
-            {limit !== null ? ` / ${formatContextWindowTokens(limit, locale)}` : null}
-          </span>
-          {percent !== null && (
-            <span
-              className={cn(
-                "inline-flex items-center gap-1",
-                percent >= 90
-                  ? "text-error-foreground"
-                  : percent >= 80 && "text-warning-foreground",
-              )}
-            >
+          {percent === null ? (
+            <span>{formatContextWindowTokens(usedTokens, locale)}</span>
+          ) : (
+            <>
               <svg
                 aria-hidden
                 viewBox="0 0 16 16"
@@ -57,19 +59,25 @@ export function ComposerContextUsage({
                 <circle cx="8" cy="8" r="6" opacity="0.2" />
                 <circle cx="8" cy="8" r="6" pathLength="100" strokeDasharray={`${percent} 100`} />
               </svg>
-              {percent}%
-            </span>
+              <span>{percent}%</span>
+              {percent >= 80 && <span className="lite-usage-limit">{compact}</span>}
+            </>
           )}
-        </TooltipTrigger>
-        <TooltipPopup side="top">
-          {exact}
+        </span>
+      </PopoverTrigger>
+      <PopoverPopup side="top" align="start" padding="compact" aria-label={label}>
+        <div className="text-xs leading-5 tabular-nums">
+          <div className="font-medium">
+            {label} · {compact}
+          </div>
+          <div className="text-secondary-label">{exact}</div>
           {autoCompactThreshold != null && autoCompactThreshold > 0 && (
             <div className="text-muted-foreground">
               {formatContextWindowCompactionMessage(autoCompactThreshold, m, locale)}
             </div>
           )}
-        </TooltipPopup>
-      </Tooltip>
-    </div>
+        </div>
+      </PopoverPopup>
+    </Popover>
   );
 }

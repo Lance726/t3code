@@ -383,6 +383,7 @@ function SidebarThreadTooltip({
           ) : null
         }
       >
+        <ThreadTag threadKey={scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))} />
         {projectDisplayName ? (
           <div className="flex min-w-0 items-center gap-2">
             {project ? (
@@ -1718,7 +1719,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             aria-hidden
             className={cn(
               "pointer-events-none inline-flex shrink-0 items-center gap-1",
-              variant === "outline" && !props.isActive && "grayscale-75",
+              variant === "outline" && "lite-provider",
             )}
           >
             {providerIcon}
@@ -2055,7 +2056,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               <span
                 className={cn(
                   "relative ml-auto flex h-6 shrink-0 items-center justify-end",
-                  !outline && "min-w-8",
+                  outline ? "lite-slot" : "min-w-8",
                   props.sweepAction !== null && "hidden",
                   jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
                 )}
@@ -2091,11 +2092,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         "inline-flex items-center gap-1 text-xs font-medium",
                         topStatus.className,
                       )}
+                      data-lite-status={outline ? topStatus.icon : undefined}
+                      aria-label={outline ? topStatus.label : undefined}
+                      role={outline ? "img" : undefined}
                     >
-                      {outline && topStatus.icon === "working" ? (
+                      {outline && (topStatus.icon === "working" || topStatus.icon === "done") ? (
                         <span
                           aria-hidden
-                          className="mx-0.5 size-1.5 rounded-full bg-info-foreground ring-2 ring-info-foreground/12"
+                          className={topStatus.icon === "working" ? "lite-orbit" : "lite-unread"}
                         />
                       ) : (
                         <TopStatusIcon icon={topStatus.icon} />
@@ -2199,7 +2203,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             )}
             {props.sweepAction !== null ? dragDestination : null}
           </div>
-          {outline && <ThreadTag threadKey={threadKey} />}
+          {outline && <ThreadTag threadKey={threadKey} outline />}
           {multiline ? metaLine : null}
         </ThreadHoverCardTrigger>
         {props.sessionRows}

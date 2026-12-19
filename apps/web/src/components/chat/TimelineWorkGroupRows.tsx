@@ -808,6 +808,7 @@ function WorkGroupHeader(props: {
   const gt = useGT();
   return (
     <WorkLogButton
+      data-lite-log={props.failed ? "failed" : "summary"}
       aria-label={props.failed ? gt`${{ label: props.label }}, tool call failed` : props.label}
       aria-expanded={props.expanded}
       onClick={props.onToggle}

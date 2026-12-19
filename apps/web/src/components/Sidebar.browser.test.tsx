@@ -1682,7 +1682,18 @@ it("shows a side chat once under its parent and filters across groups", async ()
   style.textContent += `
     [data-testid="sidebar-row-outline"] { display: grid; padding-inline: 27px 10px; }
     [data-testid="sidebar-row-outline"]::after { content: "Label"; grid-area: 1 / 2; }
+    [data-thread-item] span:not(:empty):not(:has(*)) { display: -webkit-box !important; }
   `;
+  const themeLabel = () => getComputedStyle(row, "::after").content;
+  expect(themeLabel()).toContain("Label");
+  const liveTag = document.createElement("span");
+  liveTag.className = "lite-tag";
+  liveTag.textContent = "待跟进";
+  row.append(liveTag);
+  expect(themeLabel()).toBe("none");
+  expect(liveTag).not.toBeVisible();
+  liveTag.remove();
+  expect(themeLabel()).toContain("Label");
   const titleWidth = title.element().getBoundingClientRect().width;
   await userEvent.hover(title);
   expect(machine).not.toBeVisible();

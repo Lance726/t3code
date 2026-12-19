@@ -9,9 +9,12 @@ import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
 import {
   ArrowUpRightIcon,
+  CircleXIcon,
+  MessageSquareTextIcon,
+  UserRoundIcon,
   CheckIcon,
-  CircleAlertIcon,
   PlayIcon,
+  CircleAlertIcon,
   ChevronRightIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -254,15 +257,16 @@ export function SessionRows({ rows, active, onOpen }: Navigation & { rows: reado
             aria-hidden
             className="h-3 w-2.5 shrink-0 -translate-y-1 rounded-es border-s border-b border-sidebar-foreground/20"
           />
-          <span className="min-w-0 flex-1 line-clamp-2 wrap-anywhere text-start">
-            {thread.title}
+          <span className="lite-child-copy min-w-0 flex-1 text-start">
+            <span className="line-clamp-2 wrap-anywhere">{thread.title}</span>
+            {shortcut && (
+              <span className="mt-0.5 flex min-w-0 items-center gap-1 text-secondary-label">
+                <ArrowUpRightIcon aria-hidden className="size-3 shrink-0" />
+                <span className="truncate">{thread.group?.name ?? gt`Unassigned`}</span>
+              </span>
+            )}
           </span>
-          {shortcut ? (
-            <span className="inline-flex max-w-[38%] shrink-0 items-center gap-0.5 text-xs text-secondary-label">
-              <span className="truncate">{thread.group?.name ?? gt`Unassigned`}</span>
-              <ArrowUpRightIcon aria-hidden className="size-3 shrink-0" />
-            </span>
-          ) : (
+          {!shortcut && (
             <>
               <ThreadTag threadKey={key} />
               {thread.pullRequests.length > 0 && (
@@ -272,13 +276,34 @@ export function SessionRows({ rows, active, onOpen }: Navigation & { rows: reado
           )}
           {topStatus ? (
             <span role="img" aria-label={topStatus.label} className={topStatus.className}>
-              <TopStatusIcon icon={topStatus.icon} />
+              {topStatus.icon === "working" ? (
+                <span className="lite-orbit" />
+              ) : topStatus.icon === "done" ? (
+                <span className="lite-unread" />
+              ) : (
+                <TopStatusIcon icon={topStatus.icon} />
+              )}
             </span>
           ) : null}
         </Button>
       </span>
     );
   });
+}
+
+function reviewSignal(thread: Thread, checks: Badges[string]["checks"] | undefined) {
+  if (!checks) return null;
+  const open = thread.pullRequests.flatMap((pr) => {
+    if (pr.snapshot?.state !== "open") return [];
+    const check = checks[pr.repository.toLowerCase() + "#" + pr.number];
+    return check ? [{ ...check, draft: check.draft ?? pr.snapshot.isDraft }] : [];
+  });
+  if (open.some((c) => c.ci === "failing")) return "failed";
+  if (open.some((c) => (c.unresolved ?? 0) > 0)) return "discussions";
+  if (open.some((c) => c.changesRequested)) return "changes";
+  return open.some((c) => !c.draft && c.ci !== "pending" && (c.approvalPending || c.review))
+    ? "review"
+    : null;
 }
 
 type InboxProps = Navigation & {
@@ -300,6 +325,7 @@ export function ActivityInbox({
 }: InboxProps & { badges: Badges }) {
   const gt = useGT();
   const visits = useUiStateStore((s) => s.threadLastVisitedAtById);
+  const signals = new Map<string, ReturnType<typeof reviewSignal>>();
   const action: Thread[] = [],
     running: Thread[] = [],
     unread: Thread[] = [];
@@ -307,21 +333,8 @@ export function ActivityInbox({
     if (snoozed?.has(key) || thread.settledOverride === "settled") continue;
     const rank = activity(thread, visits);
     const checks = badges[key]?.checks;
-    const needsReview =
-      checks &&
-      thread.pullRequests.some((pr) => {
-        if (pr.snapshot?.state !== "open") return false;
-        const check = checks[pr.repository.toLowerCase() + "#" + pr.number];
-        return (
-          check &&
-          (check.ci === "failing" ||
-            check.changesRequested ||
-            (check.unresolved ?? 0) > 0 ||
-            (!(check.draft ?? pr.snapshot.isDraft) &&
-              check.ci !== "pending" &&
-              (check.approvalPending || check.review)))
-        );
-      });
+    const needsReview = reviewSignal(thread, checks);
+    if (needsReview) signals.set(key, needsReview);
     if (rank === 1 || needsReview) action.push(thread);
     else if (rank === 2) running.push(thread);
     else if (rank === 3) unread.push(thread);
@@ -336,14 +349,9 @@ export function ActivityInbox({
     if (target) onOpen(scopeThreadRef(target.environmentId, target.id));
   };
   const sections = [
-    {
-      title: gt`Needs attention`,
-      rows: action,
-      Icon: CircleAlertIcon,
-      color: "text-warning-foreground",
-    },
-    { title: gt`Running`, rows: running, Icon: PlayIcon, color: "text-info-foreground" },
-    { title: gt`Unread results`, rows: unread, Icon: CheckIcon, color: "text-secondary-label" },
+    { title: gt`Needs attention`, rows: action },
+    { title: gt`Running`, rows: running },
+    { title: gt`Unread results`, rows: unread },
   ];
   return (
     <div
@@ -365,13 +373,12 @@ export function ActivityInbox({
         }
       }}
     >
-      {sections.map(({ title, rows, Icon, color }) => {
+      {sections.map(({ title, rows }) => {
         if (!rows.length) return null;
         rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
         return (
           <section key={title} aria-label={title}>
             <div className="flex h-8 items-center gap-1.5 px-2 text-xs font-medium">
-              <Icon aria-hidden className={cn("size-3.5", color)} />
               <h3>{title}</h3>
               <span className="text-secondary-label tabular-nums">{rows.length}</span>
               {rows === action && rows.length > 1 && (
@@ -397,6 +404,10 @@ export function ActivityInbox({
                 gt,
               );
               const rank = activity(thread, visits);
+              const signal = signals.get(key);
+              const direct = rank === 1 && topStatus;
+              const failure = direct ? direct.icon === "failed" : signal === "failed";
+              const showCheck = signal && checks;
               return (
                 <div
                   key={key}
@@ -409,33 +420,51 @@ export function ActivityInbox({
                     aria-current={active === key ? "page" : undefined}
                     onClick={() => onOpen(scopeThreadRef(thread.environmentId, thread.id))}
                   >
-                    <span className="lite-inbox-row flex w-full min-w-0 flex-col items-stretch gap-0.5 text-start">
-                      <span className="flex min-w-0 items-baseline gap-2">
-                        <span className="line-clamp-2 min-w-0 flex-1 wrap-anywhere">
-                          {thread.title}
-                        </span>
-                        <span className="shrink-0 text-2xs text-secondary-label tabular-nums">
-                          <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
-                        </span>
+                    <span className="lite-inbox-row">
+                      <span
+                        className="lite-signal"
+                        data-tone={failure ? "failed" : rows === action ? "attention" : "normal"}
+                        aria-hidden
+                      >
+                        {direct ? (
+                          <TopStatusIcon icon={direct.icon} />
+                        ) : failure ? (
+                          <CircleXIcon />
+                        ) : signal === "discussions" ? (
+                          <MessageSquareTextIcon />
+                        ) : signal === "changes" ? (
+                          <CircleAlertIcon />
+                        ) : signal === "review" ? (
+                          <UserRoundIcon />
+                        ) : rows === running ? (
+                          <span className="lite-orbit" />
+                        ) : (
+                          <span className="lite-unread" />
+                        )}
                       </span>
-                      <span className="flex min-w-0 items-center gap-1.5 text-xs text-secondary-label">
-                        <span className="min-w-0 flex-1 truncate">
-                          {thread.group?.name ?? gt`Unassigned`}
-                        </span>
-                        {rank !== 0 && topStatus && (
-                          <span
-                            className={cn(
-                              "inline-flex min-w-0 items-center gap-1",
-                              topStatus.className,
-                            )}
-                          >
-                            <TopStatusIcon icon={topStatus.icon} />
-                            {rank === 1 && <span className="truncate">{topStatus.label}</span>}
+                      <span className="min-w-0 flex-1">
+                        <span className="flex min-w-0 items-baseline gap-2">
+                          <span className="line-clamp-2 min-w-0 flex-1 wrap-anywhere">
+                            {thread.title}
                           </span>
-                        )}
-                        {checks && thread.pullRequests.length > 0 && (
-                          <CheckBadges checks={checks} prs={thread.pullRequests} />
-                        )}
+                          <span className="shrink-0 text-secondary-label tabular-nums">
+                            <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
+                          </span>
+                        </span>
+                        <span className="lite-inbox-meta">
+                          <span className="truncate">{thread.group?.name ?? gt`Unassigned`}</span>
+                          {direct && (
+                            <span
+                              className="lite-reason"
+                              data-state={failure ? "failing" : "attention"}
+                            >
+                              <span className="truncate">{direct.label}</span>
+                            </span>
+                          )}
+                          {showCheck && (
+                            <CheckBadges inline checks={checks} prs={thread.pullRequests} />
+                          )}
+                        </span>
                       </span>
                     </span>
                   </Button>

@@ -721,6 +721,11 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   return (
     <WorkLogRow
       data-work-entry-id={workEntry.id}
+      data-lite-log={
+        !showFailedIndicator && workEntry.projectedItem?.item.status === "completed"
+          ? "complete"
+          : undefined
+      }
       data-v2-item-type={workEntry.projectedItem?.item.type}
       data-v2-item-visibility={workEntry.projectedItem?.visibility}
       onClick={

@@ -14,6 +14,7 @@ import { makeThreadFixture, makeStreamingTimelineFixture } from "../test-fixture
 import { DEFAULT_UNIFIED_SETTINGS } from "@t3tools/contracts/settings";
 import { ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts";
 import { deriveProviderInstanceEntries } from "../providerInstances";
+import { ComposerContextUsage } from "./ComposerContextUsage";
 import { ReviewControl } from "./ReviewControl";
 import {
   SessionRows,
@@ -360,7 +361,11 @@ it("opens a cross-group shortcut without changing the canonical row or following
   expect(rows.map((r) => [r.key, r.shortcut])).toEqual([[key(cross), true]]);
   const open = vi.fn();
   await using screen = await render(<SessionRows rows={rows} active={key(cross)} onOpen={open} />);
-  await screen.getByText("Backend").click();
+  const group = screen.getByText("Backend");
+  expect(group.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    screen.getByText("Files").element().getBoundingClientRect().bottom,
+  );
+  await group.click();
   expect(open).toHaveBeenCalledWith(ref(cross));
   await expect.element(screen.getByRole("button")).not.toHaveAttribute("aria-current");
 });
@@ -448,8 +453,32 @@ it("places each thread in one inbox section, promotes review work and skips defe
     .element(screen.getByRole("region", { name: "Running" }).getByText("Files"))
     .not.toBeInTheDocument();
   await expect.element(screen.getByText("MCP")).not.toBeInTheDocument();
+  await expect.element(screen.getByText("Unresolved · 2")).toBeVisible();
   await screen.getByRole("button", { name: /Next/ }).click();
   expect(open).toHaveBeenCalledWith(ref(review));
   await userEvent.keyboard("n");
   expect(open).toHaveBeenCalledTimes(2);
+});
+
+it("shows the token ratio at 80% and keeps the exact count accessible in a narrow footer", async () => {
+  await using screen = await render(
+    <div data-chat-composer-footer="" style={{ width: 680 }}>
+      <ComposerContextUsage
+        usage={{
+          usedTokens: 480_000,
+          maxTokens: 600_000,
+          usedPercentage: 80,
+          autoCompactThreshold: null,
+        }}
+      />
+    </div>,
+  );
+  const trigger = screen.getByRole("button", { name: /480,000 of 600,000 tokens/ });
+  await expect.element(screen.getByText("80%")).toBeVisible();
+  await expect.element(screen.getByText("480k / 600k")).toBeVisible();
+  trigger.element().closest<HTMLElement>("[data-chat-composer-footer]")!.style.width = "320px";
+  await expect.element(screen.getByText("480k / 600k")).not.toBeVisible();
+  await expect.element(screen.getByText("80%")).not.toBeVisible();
+  await trigger.click();
+  await expect.element(screen.getByText("480,000 of 600,000 tokens")).toBeVisible();
 });

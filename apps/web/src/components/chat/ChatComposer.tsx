@@ -493,6 +493,7 @@ export interface ChatComposerHandle {
 }
 
 export interface ChatComposerProps {
+  contextMeter?: React.ReactNode;
   composerDraftTarget: ScopedThreadRef | DraftId;
   environmentId: EnvironmentId;
   canOperateThread: boolean;
@@ -5306,6 +5307,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 )}
               >
                 {composerAttachButton ? <div className="me-2">{composerAttachButton}</div> : null}
+                {props.contextMeter}
                 {keys.length > 0 ? (
                   <Button
                     type="button"

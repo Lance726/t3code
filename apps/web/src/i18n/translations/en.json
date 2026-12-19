@@ -14386,6 +14386,8 @@
   "0f5b427987aa98b9": "Draft",
   "d5f399c77a5fde84": "Unresolved discussions",
   "7f0422f30794c013": "Partial results",
+  "eb25e783391a191f": "CI failed",
+  "8f0e9ee171182f1e": ["Unresolved · ", ["count"]],
   "b2ba395d5f642f3f": "Review required",
   "dc7b9a7105f8a050": "No reviews",
   "7b3f43b0c3409434": "Passing",
