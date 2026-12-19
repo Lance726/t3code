@@ -11,7 +11,6 @@ import type { ProjectEntry } from "@t3tools/contracts/project";
 import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerProviderSkill, ServerProviderSlashCommand } from "@t3tools/contracts/server";
 import {
-  BotIcon,
   BlocksIcon,
   FolderIcon,
   MessagesSquareIcon,
@@ -34,6 +33,8 @@ import {
 import { type ComposerSlashCommand, type ComposerTriggerKind } from "../../composer-logic";
 import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
+import { BotAvatar } from "../../lite/BotAvatar";
+import type { botMentions } from "../../lite/bots";
 import { Badge } from "../ui/badge";
 import { Command, CommandGroup, CommandItem, CommandList } from "../ui/command";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
@@ -44,7 +45,7 @@ import { ComposerBanner } from "./ComposerBanner";
 import { resolvePullRequestState } from "../pullRequest/pullRequestPresentation";
 
 export type ComposerCommandItem =
-  | { id: string; type: "bot"; label: string; description: string; prompt: string }
+  | ReturnType<typeof botMentions>[number]
   | {
       id: string;
       type: "path";
@@ -375,9 +376,7 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
           className="size-4 shrink-0 text-secondary-label"
         />
       ) : null}
-      {props.item.type === "bot" ? (
-        <BotIcon aria-hidden="true" className="size-4 shrink-0 text-secondary-label" />
-      ) : null}
+      {props.item.type === "bot" ? <BotAvatar avatar={props.item.avatar} /> : null}
       {props.item.type === "model" ? (
         <ProviderInstanceIcon
           driverKind={props.item.driverKind}

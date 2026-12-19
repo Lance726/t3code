@@ -4827,7 +4827,16 @@ export default function ChatView(props: ChatViewProps) {
                 <ThreadDetailsPanelHost
                   review={
                     sideChat.available && !sideChatDisabledReason ? (
-                      <ReviewControl key={activeThreadKey} open={sendSideChatStable} />
+                      <ReviewControl
+                        key={activeThreadKey}
+                        open={sendSideChatStable}
+                        environmentId={environmentId}
+                        entries={providerInstanceEntries}
+                        settings={settings}
+                        lockedProvider={modelPickerLockedProvider}
+                        getModelDisabledReason={getModelDisabledReason}
+                        workspaceCwd={gitCwd}
+                      />
                     ) : null
                   }
                   anchor={threadPanelPopoverAnchorRef}

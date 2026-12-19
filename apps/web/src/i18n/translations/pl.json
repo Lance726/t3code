@@ -13953,5 +13953,20 @@
   "bb1270b2126e33f3": ["W środowiskach: ", ["count"]],
   "7411bdeb7cecff5d": ["Wylogować wszystkich pozostałych klientów na ", ["environment"], "?"],
   "a3ba97233cdeb61c": ["Wylogować wszystkich pozostałych klientów w środowiskach (", ["count"], ")?"],
-  "5effc6199cade99e": ["Połączenia z innych komputerów przestaną działać: ", ["machines"], "."]
+  "5effc6199cade99e": ["Połączenia z innych komputerów przestaną działać: ", ["machines"], "."],
+  "f2387a74636a4248": "Nie można odczytać obrazu. Wybierz inny plik.",
+  "9d8af4fd7bfa4c4d": ["Zmień awatar bota ", ["name"]],
+  "f3882043103e4264": ["Przywróć awatar bota ", ["name"]],
+  "512013145679b35e": "Model niedostępny. Wybierz inny w ustawieniach botów.",
+  "6f231332dc5cbee3": "Koordynacja · 3 recenzentów",
+  "aeaead2317bc563c": "Pokrycie testami",
+  "bb09c0d4b4b87d51": "Przegląd kodu",
+  "60c1676b738fd2a1": ["Model bota ", ["name"]],
+  "4095267797984b4e": "Jak na czacie",
+  "107b3b6b15d0917a": ["Przywróć model czatu dla bota ", ["name"]],
+  "f0d4987b64e1855e": "Konfiguruj boty",
+  "c3e156c321cdf2b6": "Boty do przeglądu",
+  "6ffbd2e1edb54bf7": "Kliknij awatar, aby go zmienić. Ustawienia są zapisywane na tym urządzeniu dla bieżącego środowiska.",
+  "4bbec8f91edf98e0": "Brak dostępnych modeli",
+  "2922cdff90ae226c": "Ten bot wymaga jednego dostępnego modelu. Sprawdź ustawienia bota i czatu."
 }

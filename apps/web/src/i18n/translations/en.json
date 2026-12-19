@@ -12605,5 +12605,20 @@
   "bb1270b2126e33f3": ["On ", ["count"], " environments"],
   "7411bdeb7cecff5d": ["Sign out all other clients on ", ["environment"], "?"],
   "a3ba97233cdeb61c": ["Sign out all other clients on ", ["count"], " environments?"],
-  "5effc6199cade99e": ["Links from other machines stop working: ", ["machines"], "."]
+  "5effc6199cade99e": ["Links from other machines stop working: ", ["machines"], "."],
+  "f2387a74636a4248": "Could not read the image. Choose another file.",
+  "9d8af4fd7bfa4c4d": ["Change ", ["name"], " avatar"],
+  "f3882043103e4264": ["Reset ", ["name"], " avatar"],
+  "512013145679b35e": "Bot model unavailable. Choose another model in Configure bots.",
+  "6f231332dc5cbee3": "Coordinator · 3 reviewers",
+  "aeaead2317bc563c": "Test coverage",
+  "bb09c0d4b4b87d51": "Code review",
+  "60c1676b738fd2a1": [["name"], " model"],
+  "4095267797984b4e": "Follow chat",
+  "107b3b6b15d0917a": ["Reset ", ["name"], " to follow chat"],
+  "f0d4987b64e1855e": "Configure bots",
+  "c3e156c321cdf2b6": "Review bots",
+  "6ffbd2e1edb54bf7": "Click an avatar to change it. These choices are saved on this device for the current environment.",
+  "4bbec8f91edf98e0": "No models available",
+  "2922cdff90ae226c": "This bot needs an available single model. Check the bot and chat settings."
 }

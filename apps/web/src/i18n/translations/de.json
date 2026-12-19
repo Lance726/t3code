@@ -13393,5 +13393,20 @@
   "bb1270b2126e33f3": ["Auf ", ["count"], " Umgebungen"],
   "7411bdeb7cecff5d": ["Alle anderen Clients auf ", ["environment"], " abmelden?"],
   "a3ba97233cdeb61c": ["Alle anderen Clients auf ", ["count"], " Umgebungen abmelden?"],
-  "5effc6199cade99e": ["Verknüpfungen von anderen Rechnern funktionieren dann nicht mehr: ", ["machines"], "."]
+  "5effc6199cade99e": ["Verknüpfungen von anderen Rechnern funktionieren dann nicht mehr: ", ["machines"], "."],
+  "f2387a74636a4248": "Bild konnte nicht gelesen werden. Wähle eine andere Datei.",
+  "9d8af4fd7bfa4c4d": ["Avatar von ", ["name"], " ändern"],
+  "f3882043103e4264": ["Avatar von ", ["name"], " zurücksetzen"],
+  "512013145679b35e": "Bot-Modell nicht verfügbar. Wähle unter „Bots konfigurieren“ ein anderes Modell.",
+  "6f231332dc5cbee3": "Koordination · 3 Prüfer",
+  "aeaead2317bc563c": "Testabdeckung",
+  "bb09c0d4b4b87d51": "Code-Review",
+  "60c1676b738fd2a1": ["Modell für ", ["name"]],
+  "4095267797984b4e": "Wie im Chat",
+  "107b3b6b15d0917a": ["Für ", ["name"], " wieder das Chatmodell verwenden"],
+  "f0d4987b64e1855e": "Bots konfigurieren",
+  "c3e156c321cdf2b6": "Review-Bots",
+  "6ffbd2e1edb54bf7": "Klicke auf einen Avatar, um ihn zu ändern. Die Einstellungen gelten auf diesem Gerät für die aktuelle Umgebung.",
+  "4bbec8f91edf98e0": "Keine Modelle verfügbar",
+  "2922cdff90ae226c": "Dieser Bot braucht ein einzelnes verfügbares Modell. Prüfe die Bot- und Chateinstellungen."
 }

@@ -12879,5 +12879,20 @@
   "bb1270b2126e33f3": ["På ", ["count"], " miljöer"],
   "7411bdeb7cecff5d": ["Logga ut alla andra klienter på ", ["environment"], "?"],
   "a3ba97233cdeb61c": ["Logga ut alla andra klienter på ", ["count"], " miljöer?"],
-  "5effc6199cade99e": ["Länkar från andra datorer slutar fungera: ", ["machines"], "."]
+  "5effc6199cade99e": ["Länkar från andra datorer slutar fungera: ", ["machines"], "."],
+  "f2387a74636a4248": "Det gick inte att läsa bilden. Välj en annan fil.",
+  "9d8af4fd7bfa4c4d": ["Byt avatar för ", ["name"]],
+  "f3882043103e4264": ["Återställ avatar för ", ["name"]],
+  "512013145679b35e": "Modellen är inte tillgänglig. Välj en annan under Konfigurera botar.",
+  "6f231332dc5cbee3": "Samordnare · 3 granskare",
+  "aeaead2317bc563c": "Testtäckning",
+  "bb09c0d4b4b87d51": "Kodgranskning",
+  "60c1676b738fd2a1": ["Modell för ", ["name"]],
+  "4095267797984b4e": "Som i chatten",
+  "107b3b6b15d0917a": ["Använd chattens modell igen för ", ["name"]],
+  "f0d4987b64e1855e": "Konfigurera botar",
+  "c3e156c321cdf2b6": "Granskningsbotar",
+  "6ffbd2e1edb54bf7": "Klicka på en avatar för att ändra den. Inställningarna sparas på den här enheten för den aktuella miljön.",
+  "4bbec8f91edf98e0": "Inga tillgängliga modeller",
+  "2922cdff90ae226c": "Den här boten behöver en enda tillgänglig modell. Kontrollera botens och chattens inställningar."
 }

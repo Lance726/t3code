@@ -2,9 +2,12 @@ import "~/index.css";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, ThreadId, type OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "../../test/render";
 import { makeThreadFixture, makeStreamingTimelineFixture } from "../test-fixtures";
+import { DEFAULT_UNIFIED_SETTINGS } from "@t3tools/contracts/settings";
+import { ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts";
+import { deriveProviderInstanceEntries } from "../providerInstances";
 import { ReviewControl } from "./ReviewControl";
 import {
   SessionRows,
@@ -124,11 +127,90 @@ it("respects native parents, nested branches, environment boundaries and archive
   expect(indexThreads([root, separate], links).listed).toEqual([root, separate]);
 });
 
+const instanceId = ProviderInstanceId.make("codex");
+const reviewProps = {
+  environmentId: EnvironmentId.make("bot-test"),
+  settings: DEFAULT_UNIFIED_SETTINGS,
+  entries: deriveProviderInstanceEntries([
+    {
+      instanceId,
+      driver: ProviderDriverKind.make("codex"),
+      enabled: true,
+      installed: true,
+      version: null,
+      status: "ready",
+      auth: { status: "authenticated" },
+      checkedAt: "2026-01-01T00:00:00.000Z",
+      models: ["original", "target"].map((slug) => ({
+        slug,
+        name: slug + " model",
+        isCustom: false,
+        capabilities: {},
+      })),
+      slashCommands: [],
+      skills: [],
+    },
+  ]),
+  workspaceCwd: null,
+  lockedProvider: null,
+  getModelDisabledReason: () => null,
+};
+
+it("keeps each bot's model and avatar local and restores follow chat", async () => {
+  await page.viewport(1040, 780);
+  const open = vi.fn(async (_message: unknown) => true);
+  using cleanup = new DisposableStack();
+  cleanup.defer(() => localStorage.removeItem("t3.lite.bots.v1:bot-test"));
+  const view = (environmentId = reviewProps.environmentId) => (
+    <div style={{ width: 248 }}>
+      <ReviewControl {...reviewProps} environmentId={environmentId} open={open} />
+    </div>
+  );
+  await using screen = await render(view());
+  const configure = async () => {
+    await page.getByRole("button", { name: "Choose project action" }).click();
+    await page.getByRole("menuitem", { name: "Configure bots" }).click();
+    await expect.element(page.getByRole("dialog")).toBeVisible();
+  };
+  await configure();
+  const quick = page.getByRole("button", { name: "QuickReview model" });
+  await quick.click();
+  await page.getByRole("option", { name: /target model/i }).click();
+  await expect.element(quick).toHaveTextContent("target model");
+  await expect
+    .element(page.getByRole("button", { name: "CrossReview model" }))
+    .toHaveTextContent("Follow chat");
+  const canvas = document.createElement("canvas");
+  const blob = await new Promise<Blob>((resolve) => canvas.toBlob((data) => resolve(data!)));
+  const file = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+  await userEvent.upload(file, new File([blob], "avatar.png", { type: "image/png" }));
+  const resetAvatar = page.getByRole("button", { name: "Reset QuickReview avatar" });
+  await expect.element(resetAvatar).toBeVisible();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  const run = page.getByRole("button", { name: "Run QuickReview" });
+  await run.click();
+  expect(open).toHaveBeenLastCalledWith(
+    expect.objectContaining({ modelSelection: { instanceId, model: "target" } }),
+  );
+  expect(run.element().querySelector("img")?.src).toMatch(/^data:image\/png/);
+  await screen.rerender(view(EnvironmentId.make("other")));
+  await run.click();
+  expect(open.mock.lastCall?.[0]).not.toHaveProperty("modelSelection");
+  await screen.rerender(view());
+  await configure();
+  await resetAvatar.click();
+  await page.getByRole("button", { name: "Reset QuickReview to follow chat" }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await run.click();
+  expect(open.mock.lastCall?.[0]).not.toHaveProperty("modelSelection");
+  expect(run.element().querySelector("img")).toBeNull();
+});
+
 it("selecting a review preset waits for the primary action and sends the same prompt as @", async () => {
   const open = vi.fn(async () => true);
   await using screen = await render(
     <div style={{ width: 248 }}>
-      <ReviewControl open={open} />
+      <ReviewControl {...reviewProps} open={open} />
     </div>,
   );
   await screen.getByRole("button", { name: "Choose project action" }).click();

@@ -49,6 +49,7 @@ import { useEnvironmentQuery } from "~/state/query";
 import { useComposerPathSearch, useDebouncedValue, useThreadSearch } from "~/state/queries";
 import { rankPullRequestMatches } from "../pullRequest/pullRequestList.logic";
 import type { ComposerCommandItem } from "./ComposerCommandMenu";
+import { readBotPreferences } from "../../lite/botPreferences";
 import { botMentions } from "../../lite/bots";
 import { matchComposerModelItems } from "./composerModelMentions";
 import type { ModelEsque } from "./providerIconUtils";
@@ -230,7 +231,10 @@ export function useComposerMenuItems({
   const results = ((): ComposerCommandItem[] => {
     if (!composerTrigger) return [];
     if (composerTrigger.kind === "path") {
-      const bots = questionAttachmentTarget === null ? botMentions(composerTrigger.query) : [];
+      const bots =
+        questionAttachmentTarget === null
+          ? botMentions(composerTrigger.query, readBotPreferences(environmentId))
+          : [];
       const preferBot = composerTrigger.query.length >= 3 && bots.length > 0;
       return [
         ...(preferBot ? bots : []),

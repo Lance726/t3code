@@ -13198,5 +13198,20 @@
   "bb1270b2126e33f3": ["Sur ", ["count"], " environnements"],
   "7411bdeb7cecff5d": ["Déconnecter tous les autres clients sur ", ["environment"], " ?"],
   "a3ba97233cdeb61c": ["Déconnecter tous les autres clients sur ", ["count"], " environnements ?"],
-  "5effc6199cade99e": ["Les liens d’autres machines cessent de fonctionner : ", ["machines"], "."]
+  "5effc6199cade99e": ["Les liens d’autres machines cessent de fonctionner : ", ["machines"], "."],
+  "f2387a74636a4248": "Image illisible. Choisissez un autre fichier.",
+  "9d8af4fd7bfa4c4d": ["Modifier l’avatar de ", ["name"]],
+  "f3882043103e4264": ["Réinitialiser l’avatar de ", ["name"]],
+  "512013145679b35e": "Modèle indisponible. Choisissez-en un autre dans Configurer les bots.",
+  "6f231332dc5cbee3": "Coordination · 3 réviseurs",
+  "aeaead2317bc563c": "Couverture des tests",
+  "bb09c0d4b4b87d51": "Revue de code",
+  "60c1676b738fd2a1": ["Modèle de ", ["name"]],
+  "4095267797984b4e": "Comme le chat",
+  "107b3b6b15d0917a": ["Réutiliser le modèle du chat pour ", ["name"]],
+  "f0d4987b64e1855e": "Configurer les bots",
+  "c3e156c321cdf2b6": "Bots de revue",
+  "6ffbd2e1edb54bf7": "Cliquez sur un avatar pour le modifier. Les réglages sont enregistrés sur cet appareil pour l’environnement actuel.",
+  "4bbec8f91edf98e0": "Aucun modèle disponible",
+  "2922cdff90ae226c": "Ce bot requiert un seul modèle disponible. Vérifiez les réglages du bot et du chat."
 }

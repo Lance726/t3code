@@ -41,6 +41,7 @@ export type SideChatMessage = Pick<
 > & {
   readonly titleSeed: string;
   readonly draftAttachments: ReadonlyArray<{ readonly id: string }>;
+  readonly modelSelection?: ModelSelection;
 };
 
 /** What a new side chat starts with: a message it sends, or a prompt left unsent in its composer. */
@@ -88,7 +89,7 @@ export function useSideChat(input: {
     reuseUnconfirmed = true,
   ): Promise<boolean> => {
     const { message, draft } = content;
-    const { runtimeMode, modelSelection } = input.readSettings();
+    const { runtimeMode, modelSelection: composerModel } = input.readSettings();
     const readShell = (targetThreadId: ThreadId) =>
       readThreadShell(scopeThreadRef(threadRef.environmentId, targetThreadId));
     const turnKey = message === undefined ? undefined : sideChatTurnKey(message);
@@ -181,7 +182,12 @@ export function useSideChat(input: {
     }
     // Send before showing the tab: closing a tab whose side chat has no run deletes it.
     if (message) {
-      const { titleSeed, draftAttachments: _draftAttachments, ...turnMessage } = message;
+      const {
+        titleSeed,
+        draftAttachments: _draftAttachments,
+        modelSelection = composerModel,
+        ...turnMessage
+      } = message;
       const turnId = CommandId.make(randomUUID());
       const messageId = newMessageId();
 
@@ -211,7 +217,7 @@ export function useSideChat(input: {
       unconfirmedForks.clear(threadRef, turnId, turnKey);
     } else {
       const drafts = useComposerDraftStore.getState();
-      if (modelSelection !== undefined) drafts.setModelSelection(targetRef, modelSelection);
+      if (composerModel !== undefined) drafts.setModelSelection(targetRef, composerModel);
       if (draft !== undefined) drafts.setPrompt(targetRef, draft);
     }
     openPanel(() => useRightPanelStore.getState().openThread(threadRef, targetThreadId));
