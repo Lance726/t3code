@@ -1,6 +1,12 @@
+import { Tag, CheckBadges } from "./SidebarBadges";
 import "~/index.css";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, ThreadId, type OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts";
+import {
+  RunId,
+  EnvironmentId,
+  ThreadId,
+  type OrchestrationV2ProjectedTurnItem,
+} from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "../../test/render";
@@ -12,6 +18,7 @@ import { ReviewControl } from "./ReviewControl";
 import {
   SessionRows,
   BranchToggle,
+  BranchSummary,
   ActivityList,
   useSessionTree,
   rememberLaunches,
@@ -251,4 +258,49 @@ it("lists action and work across groups and leaves idle threads out", async () =
   await screen.getByText("MCP").click();
   expect(open).toHaveBeenCalledWith(ref(input));
   await expect.element(screen.getByText("Files")).toBeVisible();
+});
+
+it("summarizes nested work and does not turn idle threads into completions", async () => {
+  const when = "2026-06-20T00:00:00.000Z";
+  const done = makeThreadFixture({
+    latestRun: {
+      runId: RunId.make("done"),
+      status: "completed",
+      requestedAt: when,
+      startedAt: when,
+      completedAt: when,
+      assistantMessageId: null,
+    },
+  });
+  const rows = [
+    { ...files, hasPendingUserInput: true },
+    { ...mcp, remoteWorking: true },
+    done,
+    root,
+  ].map((thread, i) => ({ key: String(i), thread, depth: i + 1 }));
+  await using screen = await render(<BranchSummary rows={rows} />);
+  await expect
+    .element(screen.getByRole("img", { name: "Needs attention 1 · Running 1 · Done 1" }))
+    .toBeVisible();
+});
+
+it("renders labels and only shows checks for the right open repository and PR", async () => {
+  const checks = {
+    "space/files#42": { ci: "passing", review: "@team" },
+    "space/tools#42": { ci: "failing" },
+  };
+  const pr = { repository: "Space/Files", number: 42, snapshot: { state: "open" } };
+  await using screen = await render(
+    <>
+      <Tag labels={[{ name: "调研", hue: 2 }]} />
+      <CheckBadges checks={checks} prs={[pr]} />
+    </>,
+  );
+  await expect.element(screen.getByText("调研")).toBeVisible();
+  await expect.element(screen.getByText("CI ✓")).toBeVisible();
+  await expect.element(screen.getByText("@team")).toBeVisible();
+  await screen.rerender(
+    <CheckBadges checks={checks} prs={[{ ...pr, snapshot: { state: "merged" } }]} />,
+  );
+  await expect.element(screen.getByText("CI ✓")).not.toBeInTheDocument();
 });

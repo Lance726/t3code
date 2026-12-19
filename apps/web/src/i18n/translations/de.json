@@ -13408,5 +13408,13 @@
   "c3e156c321cdf2b6": "Review-Bots",
   "6ffbd2e1edb54bf7": "Klicke auf einen Avatar, um ihn zu ändern. Die Einstellungen gelten auf diesem Gerät für die aktuelle Umgebung.",
   "4bbec8f91edf98e0": "Keine Modelle verfügbar",
-  "2922cdff90ae226c": "Dieser Bot braucht ein einzelnes verfügbares Modell. Prüfe die Bot- und Chateinstellungen."
+  "2922cdff90ae226c": "Dieser Bot braucht ein einzelnes verfügbares Modell. Prüfe die Bot- und Chateinstellungen.",
+  "b39d657c7ebcbeac": "Aufgabe konnte nicht aktualisiert werden. Versuche es erneut.",
+  "b60af6df10561193": "Threads organisieren",
+  "71706f25501393df": "Pull-Request-Prüfungen synchronisieren",
+  "76d6340bd0bdc299": "Quiet Reading ist inaktiv",
+  "b1dc7de270923ca2": "Orbit zum Fortsetzen beenden",
+  "07b388092a39923c": "Nächste Ausführung",
+  "ee3624f690dee81b": "Jetzt ausführen",
+  "0764dba32d4e07aa": "Zur Organisation werden pro geeignetem Thread bis zu 100 Zeichen des Titels und 700 Zeichen der letzten Nutzernachricht gesendet."
 }

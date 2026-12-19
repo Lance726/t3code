@@ -1,3 +1,4 @@
+import { ThreadTag, ThreadChecks } from "../../lite/SidebarBadges";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
@@ -878,6 +879,7 @@ export function ThreadTopStatusLabel(props: {
 
 type SidebarThreadRowProps = {
   branchToggle?: ReactNode;
+  branchSummary?: ReactNode;
   sessionRows?: ReactNode;
   thread: SidebarThreadSummary;
   // "folder" is a one-line row inside a boring sidebar project folder;
@@ -1454,19 +1456,22 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   };
   const prBadge =
     prBadgeShape?.kind === "stack" || pr || currentLinkedPr ? (
-      <ThreadPullRequestBadgeControl
-        render={<InlineButton />}
-        badge={prBadgeShape}
-        environmentId={thread.environmentId}
-        projectId={thread.projectId}
-        pullRequests={thread.pullRequests}
-        number={pr?.number ?? currentLinkedPr?.number}
-        url={pr?.url ?? currentLinkedPr?.url}
-        status={prStatus}
-        onOpenList={openLinkedItems}
-        onOpenPullRequest={handlePrClick}
-        side="right"
-      />
+      <>
+        <ThreadPullRequestBadgeControl
+          render={<InlineButton />}
+          badge={prBadgeShape}
+          environmentId={thread.environmentId}
+          projectId={thread.projectId}
+          pullRequests={thread.pullRequests}
+          number={pr?.number ?? currentLinkedPr?.number}
+          url={pr?.url ?? currentLinkedPr?.url}
+          status={prStatus}
+          onOpenList={openLinkedItems}
+          onOpenPullRequest={handlePrClick}
+          side="right"
+        />
+        <ThreadChecks threadKey={threadKey} prs={thread.pullRequests} />
+      </>
     ) : null;
   // The line folds on rows with no issues, so the badge must stay null outside the component.
   const issueBadge =
@@ -1745,6 +1750,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           <>
             {props.branchToggle}
             {title}
+            {props.branchSummary}
+            <ThreadTag threadKey={threadKey} />
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
                 <T>Regenerating title</T>
@@ -2027,6 +2034,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               props.branchToggle
             )}
             {title}
+            {props.branchSummary}
+            {!outline && <ThreadTag threadKey={threadKey} />}
             {outline ? (
               // The title keeps most of the line: a long machine name truncates first.
               <span className="flex max-w-[40%] min-w-0 items-center gap-1.5 empty:hidden">
@@ -2194,6 +2203,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             )}
             {props.sweepAction !== null ? dragDestination : null}
           </div>
+          {outline && <ThreadTag threadKey={threadKey} />}
           {multiline ? metaLine : null}
         </ThreadHoverCardTrigger>
         {props.sessionRows}

@@ -12620,5 +12620,13 @@
   "c3e156c321cdf2b6": "Review bots",
   "6ffbd2e1edb54bf7": "Click an avatar to change it. These choices are saved on this device for the current environment.",
   "4bbec8f91edf98e0": "No models available",
-  "2922cdff90ae226c": "This bot needs an available single model. Check the bot and chat settings."
+  "2922cdff90ae226c": "This bot needs an available single model. Check the bot and chat settings.",
+  "b39d657c7ebcbeac": "Could not update this task. Try again.",
+  "b60af6df10561193": "Organize threads",
+  "71706f25501393df": "Sync pull request checks",
+  "76d6340bd0bdc299": "Quiet Reading is inactive",
+  "b1dc7de270923ca2": "Quit Orbit to resume",
+  "07b388092a39923c": "Next run",
+  "ee3624f690dee81b": "Run now",
+  "0764dba32d4e07aa": "For organization, send up to 100 title characters and 700 characters of the latest user message per eligible thread."
 }

@@ -249,6 +249,7 @@ import { deriveProviderEntriesByEnvironment } from "../providerInstances";
 import {
   ActivityList,
   BranchToggle,
+  BranchSummary,
   SessionRows,
   LaunchObserver,
   useSessionTree,
@@ -4122,6 +4123,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 toggle={tree.toggle}
                               />
                             ) : null
+                          }
+                          branchSummary={
+                            children && !expanded ? <BranchSummary rows={children} /> : null
                           }
                           sessionRows={
                             children && expanded ? (

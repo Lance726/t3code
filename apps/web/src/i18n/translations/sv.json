@@ -12894,5 +12894,13 @@
   "c3e156c321cdf2b6": "Granskningsbotar",
   "6ffbd2e1edb54bf7": "Klicka på en avatar för att ändra den. Inställningarna sparas på den här enheten för den aktuella miljön.",
   "4bbec8f91edf98e0": "Inga tillgängliga modeller",
-  "2922cdff90ae226c": "Den här boten behöver en enda tillgänglig modell. Kontrollera botens och chattens inställningar."
+  "2922cdff90ae226c": "Den här boten behöver en enda tillgänglig modell. Kontrollera botens och chattens inställningar.",
+  "b39d657c7ebcbeac": "Det gick inte att uppdatera uppgiften. Försök igen.",
+  "b60af6df10561193": "Ordna trådar",
+  "71706f25501393df": "Synkronisera PR-kontroller",
+  "76d6340bd0bdc299": "Quiet Reading är inaktivt",
+  "b1dc7de270923ca2": "Avsluta Orbit för att fortsätta",
+  "07b388092a39923c": "Nästa körning",
+  "ee3624f690dee81b": "Kör nu",
+  "0764dba32d4e07aa": "För att ordna varje aktuell tråd skickas upp till 100 tecken från titeln och 700 tecken från användarens senaste meddelande."
 }

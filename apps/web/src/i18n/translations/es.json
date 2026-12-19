@@ -13154,5 +13154,13 @@
   "c3e156c321cdf2b6": "Bots de revisión",
   "6ffbd2e1edb54bf7": "Haz clic en un avatar para cambiarlo. Las preferencias se guardan en este dispositivo para el entorno actual.",
   "4bbec8f91edf98e0": "No hay modelos disponibles",
-  "2922cdff90ae226c": "Este bot requiere un solo modelo disponible. Revisa la configuración del bot y del chat."
+  "2922cdff90ae226c": "Este bot requiere un solo modelo disponible. Revisa la configuración del bot y del chat.",
+  "b39d657c7ebcbeac": "No se pudo actualizar la tarea. Inténtalo de nuevo.",
+  "b60af6df10561193": "Organizar hilos",
+  "71706f25501393df": "Sincronizar comprobaciones de PR",
+  "76d6340bd0bdc299": "Quiet Reading está inactivo",
+  "b1dc7de270923ca2": "Cierra Orbit para reanudar",
+  "07b388092a39923c": "Próxima ejecución",
+  "ee3624f690dee81b": "Ejecutar ahora",
+  "0764dba32d4e07aa": "Para organizar cada hilo apto, se envían hasta 100 caracteres del título y 700 del último mensaje del usuario."
 }

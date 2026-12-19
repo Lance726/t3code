@@ -13213,5 +13213,13 @@
   "c3e156c321cdf2b6": "Bots de revue",
   "6ffbd2e1edb54bf7": "Cliquez sur un avatar pour le modifier. Les réglages sont enregistrés sur cet appareil pour l’environnement actuel.",
   "4bbec8f91edf98e0": "Aucun modèle disponible",
-  "2922cdff90ae226c": "Ce bot requiert un seul modèle disponible. Vérifiez les réglages du bot et du chat."
+  "2922cdff90ae226c": "Ce bot requiert un seul modèle disponible. Vérifiez les réglages du bot et du chat.",
+  "b39d657c7ebcbeac": "Impossible de modifier la tâche. Réessayez.",
+  "b60af6df10561193": "Organiser les fils",
+  "71706f25501393df": "Synchroniser les vérifications des PR",
+  "76d6340bd0bdc299": "Quiet Reading est inactif",
+  "b1dc7de270923ca2": "Quittez Orbit pour reprendre",
+  "07b388092a39923c": "Prochaine exécution",
+  "ee3624f690dee81b": "Exécuter maintenant",
+  "0764dba32d4e07aa": "Pour organiser chaque fil éligible, jusqu’à 100 caractères du titre et 700 du dernier message utilisateur sont envoyés."
 }

@@ -13968,5 +13968,13 @@
   "c3e156c321cdf2b6": "Boty do przeglądu",
   "6ffbd2e1edb54bf7": "Kliknij awatar, aby go zmienić. Ustawienia są zapisywane na tym urządzeniu dla bieżącego środowiska.",
   "4bbec8f91edf98e0": "Brak dostępnych modeli",
-  "2922cdff90ae226c": "Ten bot wymaga jednego dostępnego modelu. Sprawdź ustawienia bota i czatu."
+  "2922cdff90ae226c": "Ten bot wymaga jednego dostępnego modelu. Sprawdź ustawienia bota i czatu.",
+  "b39d657c7ebcbeac": "Nie udało się zaktualizować zadania. Spróbuj ponownie.",
+  "b60af6df10561193": "Porządkuj wątki",
+  "71706f25501393df": "Synchronizuj wyniki kontroli PR",
+  "76d6340bd0bdc299": "Quiet Reading jest nieaktywny",
+  "b1dc7de270923ca2": "Zamknij Orbit, aby wznowić",
+  "07b388092a39923c": "Następne uruchomienie",
+  "ee3624f690dee81b": "Uruchom teraz",
+  "0764dba32d4e07aa": "W celu uporządkowania każdego pasującego wątku wysyłamy do 100 znaków tytułu i 700 znaków ostatniej wiadomości użytkownika."
 }
