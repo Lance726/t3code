@@ -91,6 +91,12 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
     router: false,
   });
   await expect.element(page.getByText(`Answer 2 for ${thread.id}.`)).toBeVisible();
+  const context = page.getByTestId("composer-context-usage");
+  await expect.element(context).toBeVisible();
+  expect(context.element().textContent).toContain("250k / 1m");
+  expect(context.element().textContent).toContain("25%");
+  await userEvent.hover(context);
+  await expect.element(page.getByText("250,000 of 1,000,000 tokens")).toBeVisible();
   const compactAndSend = page.getByRole("button", { name: "Compact and send" });
   await expect.element(compactAndSend).toBeVisible();
 
@@ -100,6 +106,7 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
   await page.getByRole("option", { name: "GPT-5.4", exact: false }).click();
   await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeVisible();
   await expect.element(compactAndSend).not.toBeInTheDocument();
+  await expect.element(context).not.toBeInTheDocument();
   // Picking a model leaves the composer's settings menu open.
   await userEvent.keyboard("{Escape}");
 
