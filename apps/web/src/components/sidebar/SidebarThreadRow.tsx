@@ -876,6 +876,8 @@ export function ThreadTopStatusLabel(props: {
 }
 
 type SidebarThreadRowProps = {
+  branchToggle?: ReactNode;
+  sessionRows?: ReactNode;
   thread: SidebarThreadSummary;
   // "folder" is a one-line row inside a boring sidebar project folder;
   // "folder-multiline" adds the card's top and bottom line items under it.
@@ -1733,6 +1735,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       case "title":
         return (
           <>
+            {props.branchToggle}
             {title}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
@@ -1972,7 +1975,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   ? "flex flex-col justify-center px-2.5 py-1.5"
                   : "flex h-9 items-center gap-2.5 px-2.5",
                 // Lines titles up with the folder name, past its chevron and icon.
-                outline ? "ps-3" : inFolder && "ps-9",
+                outline ? "ps-4" : inFolder && "ps-9",
               )}
               onClick={handleClick}
               onPointerEnter={intentPrefetch.onPointerEnter}
@@ -1985,7 +1988,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           }
         >
           {/* `contents` keeps one-line rows a single flex row. */}
-          <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
+          <div
+            className={cn(
+              multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents",
+              outline && "relative min-h-min",
+            )}
+          >
             {inFolder || !shows("projectIcon") ? null : (
               <span
                 className={cn(
@@ -2005,6 +2013,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             )}
             {outline && shows("projectIcon") ? projectFavicon : null}
             {draftIndicator}
+            {outline && props.branchToggle ? (
+              <span className="absolute -start-4 flex">{props.branchToggle}</span>
+            ) : (
+              props.branchToggle
+            )}
             {title}
             {outline ? (
               // The title keeps most of the line: a long machine name truncates first.
@@ -2167,6 +2180,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           </div>
           {multiline ? metaLine : null}
         </ThreadHoverCardTrigger>
+        {props.sessionRows}
       </li>
     );
   }
@@ -2357,6 +2371,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           {metaLine}
         </div>
       </ThreadHoverCardTrigger>
+      {props.sessionRows}
     </li>
   );
 });

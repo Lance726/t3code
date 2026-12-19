@@ -413,6 +413,7 @@ import {
   WorkspaceTitlebarControls,
 } from "./chat/PanelLayoutControls";
 import type { ExpandedImagePreview } from "./chat/ExpandedImagePreview";
+import { ReviewControl } from "../lite/ReviewControl";
 import { NoActiveThreadState } from "./NoActiveThreadState";
 import {
   offersWorkspaceModes,
@@ -4824,6 +4825,11 @@ export default function ChatView(props: ChatViewProps) {
                 />
 
                 <ThreadDetailsPanelHost
+                  review={
+                    sideChat.available && !sideChatDisabledReason ? (
+                      <ReviewControl key={activeThreadKey} open={sendSideChatStable} />
+                    ) : null
+                  }
                   anchor={threadPanelPopoverAnchorRef}
                   handle={threadPanelPopoverHandle}
                   forceNewWorktree={multipleModelSelections !== null}

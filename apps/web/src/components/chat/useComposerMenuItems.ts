@@ -49,6 +49,7 @@ import { useEnvironmentQuery } from "~/state/query";
 import { useComposerPathSearch, useDebouncedValue, useThreadSearch } from "~/state/queries";
 import { rankPullRequestMatches } from "../pullRequest/pullRequestList.logic";
 import type { ComposerCommandItem } from "./ComposerCommandMenu";
+import { botMentions } from "../../lite/bots";
 import { matchComposerModelItems } from "./composerModelMentions";
 import type { ModelEsque } from "./providerIconUtils";
 import type { ProviderInstanceEntry } from "../../providerInstances";
@@ -229,7 +230,10 @@ export function useComposerMenuItems({
   const results = ((): ComposerCommandItem[] => {
     if (!composerTrigger) return [];
     if (composerTrigger.kind === "path") {
+      const bots = questionAttachmentTarget === null ? botMentions(composerTrigger.query) : [];
+      const preferBot = composerTrigger.query.length >= 3 && bots.length > 0;
       return [
+        ...(preferBot ? bots : []),
         ...matchComposerThreadItems(
           {
             shells: environmentThreadShells,
@@ -242,6 +246,7 @@ export function useComposerMenuItems({
           },
           messages,
         ),
+        ...(preferBot ? [] : bots),
         // An answer to an agent's question carries thread links, not machines.
         ...(questionAttachmentTarget === null && offersMachines
           ? matchComposerEnvironmentItems(

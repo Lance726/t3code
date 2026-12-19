@@ -1,5 +1,5 @@
 import { useGT } from "gt-react";
-import { SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
+import { ActivityIcon, SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
 import {
   type ComponentProps,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -21,6 +21,8 @@ import {
 } from "./SidebarSearchResults";
 
 export interface SidebarThreadHeaderProps {
+  activityOnly?: boolean;
+  onToggleActivity?: () => void;
   hasProjects: boolean;
   projectScope: ReactNode;
   onNewThread: (event: ReactMouseEvent) => void;
@@ -40,6 +42,8 @@ export interface SidebarThreadHeaderProps {
 }
 
 export function SidebarThreadHeader({
+  activityOnly,
+  onToggleActivity,
   hasProjects,
   projectScope,
   onNewThread,
@@ -93,6 +97,15 @@ export function SidebarThreadHeader({
         ) : null}
       </div>
       <div className="flex shrink-0 items-center">
+        {onToggleActivity ? (
+          <SidebarHeaderIconButton
+            label={gt`Activity`}
+            aria-pressed={activityOnly}
+            onClick={onToggleActivity}
+          >
+            <ActivityIcon className={activityOnly ? "text-info-foreground" : undefined} />
+          </SidebarHeaderIconButton>
+        ) : null}
         {hasProjects ? projectScope : null}
         <SidebarHeaderIconButton
           label={gt`New thread`}
