@@ -268,6 +268,7 @@ const DIMMED_PROJECT_ICON_CLASS_NAME =
   "opacity-40 grayscale group-focus-within/sidebar-row:opacity-100 group-focus-within/sidebar-row:grayscale-0 group-hover/sidebar-row:opacity-100 group-hover/sidebar-row:grayscale-0";
 
 export function SidebarProviderStack(props: {
+  currentOnly?: boolean;
   thread: SidebarThreadSummary;
   providerEntryByInstanceId: ReadonlyMap<string, SidebarProviderEntry>;
 }) {
@@ -291,7 +292,7 @@ export function SidebarProviderStack(props: {
       iconClassName="opacity-60"
     />
   );
-  if (stack.length === 1) {
+  if (props.currentOnly || stack.length === 1) {
     return <span className="inline-flex shrink-0 items-center">{current}</span>;
   }
   return (
@@ -1617,6 +1618,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   ) : null;
   const providerIcon = (
     <SidebarProviderStack
+      currentOnly={variant === "outline"}
       thread={thread}
       providerEntryByInstanceId={props.providerEntryByInstanceId}
     />
@@ -1711,7 +1713,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         return issueBadge;
       case "agents":
         return (
-          <span aria-hidden className="pointer-events-none inline-flex shrink-0 items-center gap-1">
+          <span
+            aria-hidden
+            className={cn(
+              "pointer-events-none inline-flex shrink-0 items-center gap-1",
+              variant === "outline" && !props.isActive && "grayscale-75",
+            )}
+          >
             {providerIcon}
           </span>
         );
@@ -1921,7 +1929,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           props.followsGroupDrag && "z-20 bg-sidebar",
           // A dragged row sits at the depth the drop gives it.
           (props.dragInGroup ?? outline) && "ps-5",
-          outline && "relative",
+          outline && "relative lite-outline",
           groupTint &&
             cn(
               "isolate before:absolute before:inset-x-0 before:-top-px before:bottom-0 before:-z-10",
@@ -1991,7 +1999,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           <div
             className={cn(
               multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents",
-              outline && "relative min-h-min",
+              outline && "lite-title-line relative min-h-min",
             )}
           >
             {inFolder || !shows("projectIcon") ? null : (
@@ -2014,14 +2022,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {outline && shows("projectIcon") ? projectFavicon : null}
             {draftIndicator}
             {outline && props.branchToggle ? (
-              <span className="absolute -start-4 flex">{props.branchToggle}</span>
+              <span className="lite-branch absolute -start-4 flex">{props.branchToggle}</span>
             ) : (
               props.branchToggle
             )}
             {title}
             {outline ? (
               // The title keeps most of the line: a long machine name truncates first.
-              <span className="flex max-w-[40%] min-w-0 items-center gap-1.5">
+              <span className="flex max-w-[40%] min-w-0 items-center gap-1.5 empty:hidden">
                 {titleLineItems}
               </span>
             ) : multiline ? (
@@ -2079,7 +2087,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         topStatus.className,
                       )}
                     >
-                      <TopStatusIcon icon={topStatus.icon} />
+                      {outline && topStatus.icon === "working" ? (
+                        <span
+                          aria-hidden
+                          className="mx-0.5 size-1.5 rounded-full bg-info-foreground ring-2 ring-info-foreground/12"
+                        />
+                      ) : (
+                        <TopStatusIcon icon={topStatus.icon} />
+                      )}
                       {outline ? null : topStatus.label}
                     </span>
                   ) : outline ? null : (
@@ -2133,6 +2148,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 ) : (
                   <span
                     className={cn(
+                      outline && "lite-row-actions",
                       "pointer-events-none absolute inset-y-0 right-0 -mr-2 flex items-stretch self-stretch opacity-0 transition-opacity has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:opacity-100",
                       showSnoozeButton && "group-any-hover/sidebar-row:static",
                       controlsTakeRoom,
