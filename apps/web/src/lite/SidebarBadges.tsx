@@ -2,15 +2,24 @@ import type { ThreadPullRequestLink } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
 import { useSyncExternalStore } from "react";
+import { MessageSquareTextIcon, UserRoundIcon, PencilLineIcon } from "lucide-react";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "../components/ui/tooltip";
 import { connect } from "./endpoint";
 
 const badge = Schema.Struct({
+  parent: Schema.optionalKey(Schema.String),
   labels: Schema.Array(Schema.Struct({ name: Schema.String, hue: Schema.Int })),
   checks: Schema.Record(
     Schema.String,
     Schema.Struct({
       ci: Schema.optionalKey(Schema.String),
       review: Schema.optionalKey(Schema.String),
+      draft: Schema.optionalKey(Schema.Boolean),
+      approvalPending: Schema.optionalKey(Schema.Boolean),
+      changesRequested: Schema.optionalKey(Schema.Boolean),
+      unresolved: Schema.optionalKey(Schema.Int),
+      moreThreads: Schema.optionalKey(Schema.Boolean),
+      checksIncomplete: Schema.optionalKey(Schema.Boolean),
     }),
   ),
 });
@@ -25,6 +34,10 @@ const decode = Schema.decodeUnknownSync(
 
 const listeners = new Set<() => void>();
 let data: Readonly<Record<string, Badge>> = {};
+let parents: readonly { child: string; parent: string }[] = [];
+export function useLaunchLinks() {
+  return useSyncExternalStore(subscribe, () => parents);
+}
 let socket: WebSocket | undefined;
 let retry: number | undefined;
 let delay = 1000;
@@ -56,6 +69,14 @@ function start() {
           const old = data[key];
           rows[key] = old && JSON.stringify(old) === JSON.stringify(value) ? old : value;
         }
+        const links = Object.entries(rows).flatMap(([child, row]) =>
+          row.parent ? [{ child, parent: row.parent }] : [],
+        );
+        if (
+          links.length !== parents.length ||
+          links.some((link) => data[link.child]?.parent !== link.parent)
+        )
+          parents = links;
         data = rows;
         for (const notify of listeners) notify();
       } catch {
@@ -107,27 +128,84 @@ export function CheckBadges({
 }: {
   checks: Badge["checks"];
   prs: readonly (Pick<ThreadPullRequestLink, "repository" | "number"> & {
-    snapshot: { state: string } | null;
+    snapshot: { state: string; isDraft?: boolean } | null;
   })[];
 }) {
   const gt = useGT();
   const statuses = prs.flatMap((pr) => {
     if (pr.snapshot?.state !== "open") return [];
-    const status = checks[pr.repository.toLowerCase() + "#" + pr.number];
-    return status ? [status] : [];
+    const key = pr.repository.toLowerCase() + "#" + pr.number;
+    const state = checks[key];
+    if (!state) return [];
+    const draft = state.draft ?? pr.snapshot.isDraft;
+    const review = state.review ?? (state.approvalPending && !draft ? gt`Review required` : null);
+    const count = state.unresolved ?? 0;
+    const notes = count > 0 ? String(count) + (state.moreThreads ? "+" : "") : null;
+    const ci =
+      state.ci === "failing"
+        ? gt`Failed`
+        : state.ci === "pending"
+          ? gt`Pending`
+          : state.ci === "passing"
+            ? gt`Done`
+            : null;
+    const changes = state.changesRequested ? gt`Changes requested` : null;
+    const details = [
+      draft ? gt`Draft` : null,
+      ci ? "CI · " + ci : null,
+      notes ? gt`Unresolved discussions` + " · " + notes : null,
+      changes,
+      review,
+      state.checksIncomplete || state.moreThreads ? gt`Partial results` : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    if (!details) return [];
+    const badge = [
+      state.ci === "failing" && { tone: "failing", text: "×" },
+      notes && { tone: "attention", text: notes, Icon: MessageSquareTextIcon },
+      changes && { tone: "attention", text: changes, Icon: PencilLineIcon },
+      state.ci === "pending" && { tone: "pending", text: "…" },
+      (state.checksIncomplete || state.moreThreads) && {
+        tone: "pending",
+        text: gt`Partial results`,
+      },
+      review && { tone: "review", text: review, Icon: UserRoundIcon },
+      draft && { tone: "draft", text: gt`Draft` },
+      state.ci === "passing" && { tone: "passing", text: "✓" },
+    ];
+    const priority = badge.findIndex(Boolean);
+    const primary = badge[priority];
+    if (!primary) return [];
+    return [{ ...primary, priority, details, key }];
   });
-  const ci = ["failing", "pending", "passing"].find((s) => statuses.some((v) => v.ci === s));
-  const review = statuses.find((s) => s.review)?.review;
-  const label = ci === "failing" ? gt`Failed` : ci === "pending" ? gt`Pending` : gt`Done`;
+  const primary = statuses.sort((a, b) => a.priority - b.priority)[0];
+  if (!primary) return null;
+  const { Icon, tone, text } = primary;
+  const summaries = statuses.map((s) => (statuses.length > 1 ? s.key + " · " : "") + s.details);
   return (
-    <>
-      {ci && (
-        <span className="lite-check" data-state={ci} role="img" aria-label={label}>
-          CI {ci === "failing" ? "×" : ci === "pending" ? "…" : "✓"}
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <span
+            className="lite-check"
+            data-state={tone}
+            role="img"
+            aria-label={summaries.join("; ")}
+          />
+        }
+      >
+        {Icon && <Icon aria-hidden />}
+        <span className="truncate">
+          {tone === "passing" || tone === "failing" || text === "…" ? <>CI {text}</> : text}
         </span>
-      )}
-      {review && <span className="lite-review">{review}</span>}
-    </>
+      </TooltipTrigger>
+      <TooltipPopup side="right">
+        {summaries.map((summary) => (
+          <div key={summary}>{summary}</div>
+        ))}
+      </TooltipPopup>
+    </Tooltip>
   );
 }
 
