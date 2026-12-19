@@ -20,9 +20,14 @@ tag matching About T3 Code. Leave the bundled frontend available for recovery.
   unloaded sessions and archived threads can leave gaps.
 - On the main thread, enable the scripts section of the details panel. When
   T3 supports side chats, choose a preset with the chevron. Click its name to
-  send it in a side chat with the current model and permission mode.
-- Alternatively type `@bot` in the composer. Selecting a preset inserts an
-  editable prompt in the current conversation. Review it before sending.
+  send it in a side chat with the current permission mode.
+- Choose **Configure bots** from that menu to set each bot's model. **Follow chat**
+  uses the composer selection. Reset a fixed model with the reset arrow. For
+  CrossReview this chooses the coordinator. Click an avatar to choose a picture.
+  Models and cropped avatars are saved locally per environment.
+- Alternatively type `@bot` in the composer. Choosing a preset inserts an
+  editable prompt and selects its configured model in the current conversation.
+  Review the model and prompt before sending.
 - **QuickReview** checks changes directly. **TestReview** focuses on coverage.
   **CrossReview** asks the selected model to delegate to three distinct models
   and reconcile findings. This can incur multiple model calls. Availability and

@@ -35,7 +35,7 @@ const unconfirmedForks = makeUnconfirmedSideChatForks(() => window.sessionStorag
 export type SideChatMessage = Pick<
   StartThreadTurnInput["message"],
   "text" | "attachments" | "context"
-> & { readonly titleSeed: string };
+> & { readonly titleSeed: string; readonly modelSelection?: ModelSelection };
 
 /** What a new side chat starts with: a message it sends, or a prompt left unsent in its composer. */
 type SideChatStart = { readonly message?: SideChatMessage; readonly draft?: string };
@@ -78,7 +78,7 @@ export function useSideChat(input: {
     reuseUnconfirmed = true,
   ): Promise<boolean> => {
     const { message, draft } = content;
-    const { runtimeMode, modelSelection } = input.readSettings();
+    const { runtimeMode, modelSelection: composerModel } = input.readSettings();
     const reused = reuseUnconfirmed
       ? unconfirmedForks.readReusable(threadRef, (targetThreadId) =>
           readThreadShell(scopeThreadRef(threadRef.environmentId, targetThreadId)),
@@ -143,7 +143,7 @@ export function useSideChat(input: {
     }
     // Send before showing the tab: closing a tab whose side chat has no run deletes it.
     if (message) {
-      const { titleSeed, ...content } = message;
+      const { titleSeed, modelSelection = composerModel, ...content } = message;
       const turn = await startThreadTurn({
         environmentId: threadRef.environmentId,
         input: {
@@ -166,7 +166,7 @@ export function useSideChat(input: {
       }
     } else {
       const drafts = useComposerDraftStore.getState();
-      if (modelSelection !== undefined) drafts.setModelSelection(targetRef, modelSelection);
+      if (composerModel !== undefined) drafts.setModelSelection(targetRef, composerModel);
       if (draft !== undefined) drafts.setPrompt(targetRef, draft);
     }
     useRightPanelStore.getState().openThread(threadRef, targetThreadId);
