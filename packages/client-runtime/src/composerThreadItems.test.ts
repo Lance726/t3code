@@ -62,6 +62,31 @@ function shell(
   };
 }
 
+it("only offers recent threads on request, respecting local opens and excluding the current thread", () => {
+  const threadOpens = makeThreadOpenLedger();
+  const now = Date.parse("2026-10-29T00:00:00.000Z");
+  threadOpens.claim(environmentId, "opened", now);
+  const input = {
+    threadOpens,
+    environmentId,
+    now,
+    query: "",
+    linkedEnvironments: new Map(),
+    excludeThreadId: ThreadId.make("current"),
+    shells: [
+      shell("current", "Current"),
+      shell("old", "Old"),
+      shell("active", "Active", { updatedAt: "2026-10-20T00:00:00.000Z" }),
+      shell("opened", "Opened"),
+    ],
+  };
+  expect(matchComposerThreadItems(input)).toEqual([]);
+  expect(matchComposerThreadItems({ ...input, recentLimit: 2 }).map((item) => item.label)).toEqual([
+    "Opened",
+    "Active",
+  ]);
+});
+
 it("ranks thread mentions like the palette and leaves out subagent, remote-delegate, and departed threads", () => {
   const items = matchComposerThreadItems({
     threadOpens: makeThreadOpenLedger(),

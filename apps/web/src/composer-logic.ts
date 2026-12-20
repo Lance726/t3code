@@ -31,6 +31,10 @@ export {
 export type ComposerSlashCommand = "model" | "side" | "btw" | "clear" | "fork";
 export type ComposerSubmissionIntent = "foreground" | "background" | "next" | "alternate";
 
+export function composerMentionQuery(query: string) {
+  return query.replace(/^\//u, "").trim();
+}
+
 export function isPathSuggestionCurrent(
   searchTarget: ComposerPathSearchTarget,
   trigger: ComposerTrigger | null,
@@ -41,7 +45,7 @@ export function isPathSuggestionCurrent(
     trigger?.kind === "path" &&
     searchTarget.environmentId === environmentId &&
     searchTarget.cwd === cwd &&
-    searchTarget.query === trigger.query.trim()
+    searchTarget.query === composerMentionQuery(trigger.query)
   );
 }
 

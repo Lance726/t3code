@@ -5,7 +5,12 @@ import {
   type ScopedThreadRef,
   type ThreadId,
 } from "@t3tools/contracts";
-import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@t3tools/shared/paletteSearch";
+import {
+  foldSearchQuery,
+  rankSearchItems,
+  scoreThreadSearch,
+  threadRecentUse,
+} from "@t3tools/shared/paletteSearch";
 import { fileBasename } from "@t3tools/shared/path";
 
 import type { EnvironmentProject, EnvironmentThreadShell } from "./state/models.ts";
@@ -77,11 +82,12 @@ export function matchComposerThreadItems(
     now: number;
     /** This client's own opens, which rank like the palette's. */
     threadOpens: ThreadOpenLedger;
+    recentLimit?: number;
   },
   resolve: M = mSource,
 ): ComposerThreadItem[] {
   const query = foldSearchQuery(input.query);
-  if (query.length === 0) return [];
+  if (query.length === 0 && !input.recentLimit) return [];
   // Closing an unused side chat deletes it, so only one with a message is offered.
   const isOwnSideChat = (shell: ComposerThreadCandidate) =>
     shell.lineage.sideChat === true &&
@@ -98,30 +104,35 @@ export function matchComposerThreadItems(
       shell.delegatedFrom == null &&
       (isListedThreadLineage(shell.lineage) || isOwnSideChat(shell)),
   );
-  return rankSearchItems(candidates, (shell, options) =>
-    scoreThreadSearch(query, input.threadOpens.subject(shell, null), input.now, {
-      ...options,
-      picks: false,
-    }),
-  )
-    .slice(0, COMPOSER_THREAD_RESULT_LIMIT)
-    .map(({ item: shell }) => {
-      const machine =
-        shell.environmentId === input.environmentId
-          ? undefined
-          : input.linkedEnvironments.get(shell.environmentId);
-      return {
-        id: `thread:${shell.environmentId}:${shell.id}`,
-        type: "thread",
-        thread: { environmentId: shell.environmentId, threadId: shell.id },
-        label: shell.title,
-        description: isOwnSideChat(shell)
-          ? resolve(msg("Side chat"))
-          : machine === undefined
-            ? resolve(msg({ context: "noun, search result type" })`Thread`)
-            : resolve(msg`Thread on ${{ machine }}`),
-      };
-    });
+  const ranked =
+    query.length === 0
+      ? candidates
+          .map((item) => ({ item, recent: threadRecentUse(input.threadOpens.recency(item)) }))
+          .sort((a, b) => b.recent - a.recent)
+          .slice(0, input.recentLimit)
+      : rankSearchItems(candidates, (shell, options) =>
+          scoreThreadSearch(query, input.threadOpens.subject(shell, null), input.now, {
+            ...options,
+            picks: false,
+          }),
+        ).slice(0, COMPOSER_THREAD_RESULT_LIMIT);
+  return ranked.map(({ item: shell }) => {
+    const machine =
+      shell.environmentId === input.environmentId
+        ? undefined
+        : input.linkedEnvironments.get(shell.environmentId);
+    return {
+      id: `thread:${shell.environmentId}:${shell.id}`,
+      type: "thread",
+      thread: { environmentId: shell.environmentId, threadId: shell.id },
+      label: shell.title,
+      description: isOwnSideChat(shell)
+        ? resolve(msg("Side chat"))
+        : machine === undefined
+          ? resolve(msg({ context: "noun, search result type" })`Thread`)
+          : resolve(msg`Thread on ${{ machine }}`),
+    };
+  });
 }
 
 export interface ComposerEnvironmentCandidate {
@@ -142,7 +153,7 @@ export interface ComposerEnvironmentItem {
 /**
  * The machines the `@` picker offers, so the agent can link or work there: the client's paired
  * machines and those the composer's environment links to. The composer's own environment is
- * left out. Like threads, they need a query: bare `@` stays a file picker.
+ * left out. Machine matches require a query.
  */
 export function matchComposerEnvironmentItems(
   input: {

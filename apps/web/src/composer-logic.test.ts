@@ -13,6 +13,7 @@ import {
   composerSubmissionIntentForKey,
   composerStateAtPromptEnd,
   detectComposerTrigger,
+  isPathSuggestionCurrent,
   expandCollapsedComposerCursor,
 } from "./composer-logic";
 import { carryDisplacedCustomAnswerIntoPrompt } from "./pendingUserInput";
@@ -213,6 +214,23 @@ describe("composerSubmissionIntentForKey", () => {
       ).toBe(expected);
     }
   });
+});
+
+it("accepts the current @/ path search but rejects kept results from a previous search", () => {
+  const environmentId = EnvironmentId.make("composer");
+  const cwd = "/workspace";
+  const target = { environmentId, cwd, query: "src/main" };
+  const current = (prompt: string) =>
+    isPathSuggestionCurrent(
+      target,
+      detectComposerTrigger(prompt, prompt.length),
+      environmentId,
+      cwd,
+    );
+  expect(current("请看，@/src/main")).toBe(true);
+  expect(current("@src/main")).toBe(true);
+  expect(current("@/src/main.ts")).toBe(false);
+  expect(current("/src/main")).toBe(false);
 });
 
 describe("detectComposerTrigger", () => {

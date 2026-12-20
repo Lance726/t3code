@@ -33,7 +33,9 @@ import { cn } from "~/lib/utils";
 import { BotAvatar } from "../../lite/BotAvatar";
 import type { botMentions } from "../../lite/bots";
 import { Badge } from "../ui/badge";
-import { Command, CommandGroup, CommandItem, CommandList } from "../ui/command";
+import type { MentionFilter } from "./useComposerMenuItems";
+import { Toggle, ToggleGroup } from "../ui/toggle-group";
+import { Command, CommandGroup, CommandGroupLabel, CommandItem, CommandList } from "../ui/command";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { PierreEntryIcon } from "./PierreEntryIcon";
@@ -119,8 +121,28 @@ function isOwnFocusTarget(list: HTMLElement, listId: string, node: EventTarget |
   );
 }
 
+type MentionControls = {
+  filter: MentionFilter;
+  allowBots: boolean;
+  recent: boolean;
+  select: (filter: MentionFilter) => void;
+};
+
+function mentionGroups(items: ComposerCommandItem[], mentions: MentionControls | null) {
+  if (mentions?.filter !== "all") return [["all", items] as const];
+  const groups = new Map<string, ComposerCommandItem[]>();
+  for (const item of items) {
+    const key = item.id.startsWith("project:") ? "project" : item.type;
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+  return Array.from(groups);
+}
+
 export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
   listId: string;
+  mentions: MentionControls | null;
   items: ComposerCommandItem[];
   resolvedTheme: "light" | "dark";
   isLoading: boolean;
@@ -132,6 +154,16 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
 }) {
   const gt = useGT();
   const m = useMessages();
+  const { mentions } = props;
+  const labels: Record<string, string> = {
+    all: gt`All`,
+    bot: gt`Bots`,
+    thread: gt`Threads`,
+    model: gt`Models`,
+    path: gt`Files`,
+    project: gt`Projects`,
+    environment: gt`Machines`,
+  };
   const listRef = useRef<HTMLDivElement>(null);
   const highlightScrollTopRef = useRef<number | null>(null);
   const pointerHighlightedItemIdRef = useRef<string | null>(null);
@@ -239,6 +271,30 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
           setDescriptionDismissed(true);
         }}
       >
+        {mentions && (
+          <div className="shrink-0 overflow-x-auto px-3 pt-2 pb-1">
+            <ToggleGroup
+              size="compact"
+              variant="segmented"
+              aria-label={gt`Mentions`}
+              value={[mentions.filter]}
+              onMouseDown={(event) => event.preventDefault()}
+            >
+              {(["all", "bot", "thread", "path", "model"] as const).map((key) =>
+                key === "bot" && !mentions.allowBots ? null : (
+                  <Toggle
+                    key={key}
+                    value={key}
+                    onClick={() => mentions.select(key)}
+                    title={key === "bot" ? "@bot" : key === "path" ? "@/" : undefined}
+                  >
+                    <span className="px-1.5">{labels[key]}</span>
+                  </Toggle>
+                ),
+              )}
+            </ToggleGroup>
+          </div>
+        )}
         {props.items.length > 0 ? (
           <CommandList
             id={props.listId}
@@ -248,22 +304,34 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
             className="min-h-0 scroll-pb-6"
             scrollAreaClassName="max-h-72"
           >
-            <CommandGroup>
-              {props.items.map((item) => (
-                <ComposerCommandMenuItem
-                  key={item.id}
-                  optionId={composerSuggestionOptionId(props.listId, item.id)}
-                  item={item}
-                  triggerKind={props.triggerKind}
-                  resolvedTheme={props.resolvedTheme}
-                  isActive={props.activeItemId === item.id}
-                  descriptionDismissed={props.activeItemId === item.id && descriptionDismissed}
-                  onDescriptionDismissedChange={setDescriptionDismissed}
-                  onPointerHighlight={onPointerHighlight}
-                  onSelect={props.onSelect}
-                />
-              ))}
-            </CommandGroup>
+            {mentionGroups(props.items, mentions).map(([kind, items]) => (
+              <CommandGroup key={kind}>
+                {kind !== "all" && (
+                  <CommandGroupLabel>
+                    {kind === "thread" && mentions?.recent ? gt`Recent threads` : labels[kind]}
+                    {(kind === "bot" || kind === "path") && (
+                      <span className="ms-2 font-mono text-2xs">
+                        {kind === "bot" ? "@bot" : "@/"}
+                      </span>
+                    )}
+                  </CommandGroupLabel>
+                )}
+                {items.map((item) => (
+                  <ComposerCommandMenuItem
+                    key={item.id}
+                    optionId={composerSuggestionOptionId(props.listId, item.id)}
+                    item={item}
+                    triggerKind={props.triggerKind}
+                    resolvedTheme={props.resolvedTheme}
+                    isActive={props.activeItemId === item.id}
+                    descriptionDismissed={props.activeItemId === item.id && descriptionDismissed}
+                    onDescriptionDismissedChange={setDescriptionDismissed}
+                    onPointerHighlight={onPointerHighlight}
+                    onSelect={props.onSelect}
+                  />
+                ))}
+              </CommandGroup>
+            ))}
           </CommandList>
         ) : (
           <div className="px-5 pt-3.5 pb-7">
@@ -421,7 +489,7 @@ export function composerSuggestionOptionId(listId: string, itemId: string): stri
 }
 
 const LISTBOX_LABEL_BY_TRIGGER: Record<ComposerTriggerKind, string> = {
-  path: msg("Files and folders"),
+  path: msg("Mentions"),
   "pull-request": msg("Pull requests"),
   "slash-command": msg("Commands"),
   skill: msg("Skills"),

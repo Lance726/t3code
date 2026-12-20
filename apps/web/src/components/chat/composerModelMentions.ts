@@ -1,3 +1,4 @@
+import { rankModelPickerSearch } from "@t3tools/client-runtime/model-search";
 import { rankComposerModelMentions } from "@t3tools/client-runtime/composer-model-mentions";
 import type { ProviderInstanceId } from "@t3tools/contracts";
 
@@ -11,8 +12,9 @@ export function matchComposerModelItems(input: {
   readonly instanceEntries: ReadonlyArray<ProviderInstanceEntry>;
   readonly modelOptionsByInstance: ReadonlyMap<ProviderInstanceId, ReadonlyArray<ModelEsque>>;
   readonly query: string;
+  readonly browse: boolean;
 }): ComposerModelItem[] {
-  if (!input.query) return [];
+  if (!input.query && !input.browse) return [];
   const candidates: Array<{ entry: ProviderInstanceEntry; option: ModelEsque }> = [];
   for (const entry of input.instanceEntries) {
     if (!isProviderInstancePickerReady(entry)) continue;
@@ -23,23 +25,26 @@ export function matchComposerModelItems(input: {
     }
   }
 
-  return rankComposerModelMentions(candidates, input.query, ({ entry, option }) => ({
+  const rank = input.browse ? rankModelPickerSearch : rankComposerModelMentions;
+  return rank(candidates, input.query, ({ entry, option }) => ({
     name: option.name,
     slug: option.slug,
     ...(option.shortName ? { shortName: option.shortName } : {}),
     ...(option.subProvider ? { subProvider: option.subProvider } : {}),
     driverKind: entry.driverKind,
     providerDisplayName: entry.displayName,
-  })).map(({ entry, option }) => ({
-    id: `model:${entry.instanceId}:${option.slug}`,
-    type: "model",
-    instanceId: entry.instanceId,
-    model: option.slug,
-    driverKind: entry.driverKind,
-    providerDisplayName: entry.displayName,
-    acpRegistryAgentId: entry.acpRegistryAgentId,
-    acpRegistryIconUrl: entry.acpRegistryIconUrl,
-    label: getDisplayModelName(option),
-    description: option.subProvider ?? entry.displayName,
-  }));
+  }))
+    .slice(0, 32)
+    .map(({ entry, option }) => ({
+      id: `model:${entry.instanceId}:${option.slug}`,
+      type: "model",
+      instanceId: entry.instanceId,
+      model: option.slug,
+      driverKind: entry.driverKind,
+      providerDisplayName: entry.displayName,
+      acpRegistryAgentId: entry.acpRegistryAgentId,
+      acpRegistryIconUrl: entry.acpRegistryIconUrl,
+      label: getDisplayModelName(option),
+      description: option.subProvider ?? entry.displayName,
+    }));
 }
