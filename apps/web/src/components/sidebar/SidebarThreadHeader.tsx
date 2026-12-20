@@ -1,5 +1,5 @@
 import { useGT } from "gt-react";
-import { ActivityIcon, SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
+import { ActivityIcon, CalendarDaysIcon, SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
 import {
   type ComponentProps,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -21,6 +21,8 @@ import {
 } from "./SidebarSearchResults";
 
 export interface SidebarThreadHeaderProps {
+  todayOpen?: boolean;
+  onToggleToday?: () => void;
   activityOnly?: boolean;
   onToggleActivity?: () => void;
   hasProjects: boolean;
@@ -42,6 +44,8 @@ export interface SidebarThreadHeaderProps {
 }
 
 export function SidebarThreadHeader({
+  todayOpen,
+  onToggleToday,
   activityOnly,
   onToggleActivity,
   hasProjects,
@@ -97,6 +101,15 @@ export function SidebarThreadHeader({
         ) : null}
       </div>
       <div className="flex shrink-0 items-center">
+        {onToggleToday && (
+          <SidebarHeaderIconButton
+            label={gt`Today`}
+            aria-pressed={todayOpen}
+            onClick={onToggleToday}
+          >
+            <CalendarDaysIcon className={todayOpen ? "text-info-foreground" : undefined} />
+          </SidebarHeaderIconButton>
+        )}
         {onToggleActivity ? (
           <SidebarHeaderIconButton
             label={gt`Activity`}

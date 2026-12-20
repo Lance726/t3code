@@ -679,3 +679,42 @@ it("keeps manual follow-ups actionable and counts canonical threads only once", 
   );
   expect(groups.attention.map((entry) => entry.reason)).toEqual(["plan", "follow"]);
 });
+
+it("keeps prior requests on Today and lists only today's seen completions once", async () => {
+  const today = new Date(2026, 11, 20, 12);
+  const finished = (id: string, hour: number) => {
+    const at = new Date(2026, 11, 20, hour).toISOString();
+    return makeThreadFixture({
+      id: ThreadId.make(id),
+      title: id,
+      lastVisitedAt: at,
+      latestRun: {
+        runId: RunId.make(id),
+        status: "completed",
+        requestedAt: at,
+        startedAt: at,
+        completedAt: at,
+        assistantMessageId: null,
+      },
+    });
+  };
+  const seen = finished("Seen today", 0);
+  const prior = finished("Prior result", -1);
+  const pending = { ...finished("Older question", -1), hasPendingUserInput: true };
+  const unread = { ...finished("New result", 10), lastVisitedAt: prior.lastVisitedAt ?? null };
+  const settled = { ...finished("Settled today", 9), settledOverride: "settled" as const };
+  const threads = indexThreads([seen, prior, pending, unread, settled]).byKey;
+  const open = vi.fn();
+  await using screen = await render(
+    <ActivityInbox today={today} threads={threads} badges={{}} active={null} onOpen={open} />,
+  );
+  await expect
+    .element(screen.getByRole("region", { name: "Needs attention" }).getByText("Older question"))
+    .toBeVisible();
+  await expect.element(screen.getByText("Prior result")).not.toBeInTheDocument();
+  await expect.element(screen.getByText("Settled today")).not.toBeInTheDocument();
+  await expect.element(screen.getByText("New result")).toBeVisible();
+  await screen.getByRole("region", { name: "Completed today" }).getByText("Seen today").click();
+  expect(open).toHaveBeenCalledWith(ref(seen));
+  expect(groupActivity({ threads }, {}, {}).completed).toEqual([]);
+});

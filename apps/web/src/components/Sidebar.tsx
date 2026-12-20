@@ -283,7 +283,7 @@ import {
   useSidebarOutlines,
 } from "./sidebar/SidebarThreadGroup";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
-import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
+import { isSidebarUtilityPage, useNavigateToMainApp } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
@@ -1133,6 +1133,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     select: (matches) =>
       matches.find((match) => isSidebarUtilityPage(match.pathname))?.pathname ?? null,
   });
+  const todayOpen = routeUtilityPathname === "/today" || routeUtilityPathname === "/today/";
+  const returnToChat = useNavigateToMainApp();
   const routeDraftThread = useComposerDraftStore((store) =>
     routeTarget?.kind === "draft" ? store.getDraftSession(routeTarget.draftId) : null,
   );
@@ -3846,6 +3848,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             }}
           >
             <SidebarThreadHeader
+              todayOpen={todayOpen}
+              onToggleToday={() => {
+                if (isMobile) setOpenMobile(false);
+                if (todayOpen) void returnToChat();
+                else void router.navigate({ to: "/today" });
+              }}
               activityOnly={showActivity}
               onToggleActivity={() => {
                 clearThreadSearch();
