@@ -1715,6 +1715,18 @@ it("shows a side chat once under its parent and filters across groups", async ()
   await expect.element(heading).toHaveAttribute("aria-expanded", "false");
   expect(heading.element().textContent).toMatch(/Working[ ]*1/);
   await heading.click();
+  const running = screen.getByRole("button", { name: "Running 1", exact: true });
+  const attention = screen.getByRole("button", { name: "Needs attention 1", exact: true });
+  await running.click();
+  await expect.element(running).toHaveAttribute("aria-pressed", "true");
+  await expect.element(review).toBeVisible();
+  await expect.element(screen.getByText("Permissions")).not.toBeInTheDocument();
+  await attention.click();
+  await expect.element(screen.getByText("Permissions")).toBeVisible();
+  await expect.element(review).not.toBeInTheDocument();
+  await attention.click();
+  await expect.element(title).toBeVisible();
+  await expect.element(review).not.toBeInTheDocument();
   const activity = screen.getByRole("button", { name: "Activity" });
   await activity.click();
   await expect.element(title).not.toBeInTheDocument();

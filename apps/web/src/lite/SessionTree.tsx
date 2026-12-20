@@ -1,3 +1,5 @@
+import { FocusBar, type FocusFilter } from "./FocusBar";
+import { ThreadProgress } from "./ThreadProgress";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../components/ui/tooltip";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
@@ -11,8 +13,9 @@ import {
   ArrowUpRightIcon,
   CircleXIcon,
   MessageSquareTextIcon,
-  UserRoundIcon,
+  ClockIcon,
   CheckIcon,
+  MailIcon,
   PlayIcon,
   CircleAlertIcon,
   ChevronRightIcon,
@@ -147,34 +150,46 @@ export function useSessionTree(
 export function BranchSummary({ rows }: { rows: readonly Child[] }) {
   const gt = useGT();
   const visits = useUiStateStore((s) => s.threadLastVisitedAtById);
-  let action = 0,
-    working = 0,
-    done = 0;
+  const badges = useActivityBadges();
+  const totals = { attention: 0, running: 0, unread: 0, waiting: 0, done: 0 };
   for (const { thread } of rows) {
-    const rank = activity(thread, visits);
-    if (rank === 1) action++;
-    else if (rank === 2) working++;
-    else if (thread.latestRun?.status === "completed") done++;
+    if (thread.settledOverride === "settled" || thread.snoozedUntil) continue;
+    const focus = focusOf(thread, badges[keyOf(thread)], visits);
+    if (focus) totals[focus.filter]++;
+    else if (thread.latestRun?.status === "completed") totals.done++;
   }
+  const total = totals.done + totals.attention + totals.unread + totals.running + totals.waiting;
   const counts = [
     {
-      count: action,
+      count: totals.attention,
       label: gt`Needs attention`,
       Icon: CircleAlertIcon,
       color: "text-warning-foreground",
     },
-    { count: working, label: gt`Running`, Icon: PlayIcon, color: "text-info-foreground" },
-    { count: done, label: gt`Done`, Icon: CheckIcon, color: "text-secondary-label" },
+    { count: totals.running, label: gt`Running`, Icon: PlayIcon, color: "text-success-foreground" },
+    {
+      count: totals.unread,
+      label: gt`Unread results`,
+      Icon: MailIcon,
+      color: "text-info-foreground",
+    },
+    {
+      count: totals.waiting,
+      label: gt`Waiting on others`,
+      Icon: ClockIcon,
+      color: "text-secondary-label",
+    },
+    { count: totals.done, label: gt`Done`, Icon: CheckIcon, color: "text-secondary-label" },
   ].filter((item) => item.count);
   if (!counts.length) return null;
   const text = counts.map((item) => item.label + " " + item.count).join(" · ");
   return (
     <Tooltip>
       <TooltipTrigger render={<span className="lite-counts" role="img" aria-label={text} />}>
-        {counts.map(({ count, label, Icon, color }) => (
+        {counts.slice(0, 2).map(({ count, label, Icon, color }) => (
           <span key={label} className={color}>
             <Icon aria-hidden />
-            {count}
+            {Icon === CheckIcon && count < total ? count + "/" + total : count}
           </span>
         ))}
       </TooltipTrigger>
@@ -235,7 +250,7 @@ export function SessionRows({ rows, active, onOpen }: Navigation & { rows: reado
       previous?.shortcut &&
       previous.depth === depth &&
       previous.thread.group?.id === thread.group?.id;
-    const { topStatus } = resolveSidebarThreadStatus(
+    const { topStatus, status } = resolveSidebarThreadStatus(
       activityRow(thread),
       resolveThreadLastVisitedAt(thread.lastVisitedAt, visits[key]),
       null,
@@ -280,6 +295,11 @@ export function SessionRows({ rows, active, onOpen }: Navigation & { rows: reado
               )}
             </>
           )}
+          {status === "working" || status === "preparing" || status === "waiting" ? (
+            <span className="lite-progress">
+              <ThreadProgress thread={thread} active={current} />
+            </span>
+          ) : null}
           {topStatus ? (
             <span role="img" aria-label={topStatus.label} className={topStatus.className}>
               {topStatus.icon === "working" ? (
@@ -297,68 +317,130 @@ export function SessionRows({ rows, active, onOpen }: Navigation & { rows: reado
   });
 }
 
+type Scope = {
+  threads: ReadonlyMap<string, Thread>;
+  snoozed?: ReadonlySet<string>;
+  settled?: ReadonlySet<string>;
+};
+
+type FocusReason =
+  | "direct"
+  | "failed"
+  | "discussions"
+  | "changes"
+  | "plan"
+  | "follow"
+  | "running"
+  | "unread"
+  | "ci"
+  | "review";
+type FocusEntry = { thread: Thread; reason: FocusReason };
+type Groups = Record<FocusFilter, FocusEntry[]>;
+
 function reviewSignal(thread: Thread, checks: Badges[string]["checks"] | undefined) {
-  if (!checks) return null;
+  if (!checks || thread.pullRequests.length === 0) return null;
   const open = thread.pullRequests.flatMap((pr) => {
-    if (pr.snapshot?.state !== "open") return [];
+    if (pr.snapshot?.state !== "open" || pr.host.toLowerCase() !== "github.com") return [];
     const check = checks[pr.repository.toLowerCase() + "#" + pr.number];
     return check ? [{ ...check, draft: check.draft ?? pr.snapshot.isDraft }] : [];
   });
   if (open.some((c) => c.ci === "failing")) return "failed";
   if (open.some((c) => (c.unresolved ?? 0) > 0)) return "discussions";
   if (open.some((c) => c.changesRequested)) return "changes";
-  return open.some((c) => !c.draft && c.ci !== "pending" && (c.approvalPending || c.review))
-    ? "review"
-    : null;
+  if (open.some((c) => c.ci === "pending")) return "ci";
+  return open.some((c) => !c.draft && (c.approvalPending || c.review)) ? "review" : null;
 }
 
-type InboxProps = Navigation & {
-  threads: ReadonlyMap<string, Thread>;
-  snoozed?: ReadonlySet<string>;
-};
+function focusOf(
+  thread: Thread,
+  badge: Badges[string] | undefined,
+  visits: Visits,
+): { filter: FocusFilter; reason: FocusReason } | null {
+  const rank = activity(thread, visits);
+  if (rank === 1) return { filter: "attention", reason: "direct" };
+  const signal = reviewSignal(thread, badge?.checks);
+  if (signal === "failed" || signal === "discussions" || signal === "changes")
+    return { filter: "attention", reason: signal };
+  if (thread.hasActionableProposedPlan) return { filter: "attention", reason: "plan" };
+  if (rank === 2) return { filter: "running", reason: "running" };
+  if (rank === 3) return { filter: "unread", reason: "unread" };
+  if (signal) return { filter: "waiting", reason: signal };
+  if (badge?.labels.some((label) => label.name === "待跟进"))
+    return { filter: "attention", reason: "follow" };
+  return null;
+}
 
+export function groupActivity(
+  { threads, snoozed, settled }: Scope,
+  badges: Badges,
+  visits: Visits,
+) {
+  const groups: Groups = { attention: [], running: [], unread: [], waiting: [] };
+  for (const [key, thread] of threads) {
+    if (snoozed?.has(key) || settled?.has(key) || thread.settledOverride === "settled") continue;
+    const focus = focusOf(thread, badges[key], visits);
+    if (focus) groups[focus.filter].push({ thread, reason: focus.reason });
+  }
+  return groups;
+}
+
+export function ActivityFilters(
+  props: Scope & {
+    selected: FocusFilter | "all" | null;
+    onSelect: (value: FocusFilter | null) => void;
+  },
+) {
+  const badges = useActivityBadges();
+  const visits = useUiStateStore((s) => s.threadLastVisitedAtById);
+  const groups = groupActivity(props, badges, visits);
+  return (
+    <FocusBar
+      selected={props.selected}
+      onSelect={props.onSelect}
+      counts={{
+        attention: groups.attention.length,
+        running: groups.running.length,
+        unread: groups.unread.length,
+        waiting: groups.waiting.length,
+      }}
+    />
+  );
+}
+
+type InboxProps = Navigation & Scope & { filter?: FocusFilter | "all" };
 export function ActivityList(props: InboxProps) {
   const badges = useActivityBadges();
   return <ActivityInbox {...props} badges={badges} />;
 }
 
-export function ActivityInbox({
-  threads,
-  active,
-  onOpen,
-  snoozed,
-  badges,
-}: InboxProps & { badges: Badges }) {
+export function ActivityInbox(props: InboxProps & { badges: Badges }) {
+  const { active, onOpen, badges, filter = "all" } = props;
   const gt = useGT();
   const visits = useUiStateStore((s) => s.threadLastVisitedAtById);
-  const signals = new Map<string, ReturnType<typeof reviewSignal>>();
-  const action: Thread[] = [],
-    running: Thread[] = [],
-    unread: Thread[] = [];
-  for (const [key, thread] of threads) {
-    if (snoozed?.has(key) || thread.settledOverride === "settled") continue;
-    const rank = activity(thread, visits);
-    const checks = badges[key]?.checks;
-    const needsReview = reviewSignal(thread, checks);
-    if (needsReview) signals.set(key, needsReview);
-    if (rank === 1 || needsReview) action.push(thread);
-    else if (rank === 2) running.push(thread);
-    else if (rank === 3) unread.push(thread);
-  }
-  if (!action.length && !running.length && !unread.length)
+  const groups = groupActivity(props, badges, visits);
+  const sections = [
+    { title: gt`Needs attention`, rows: groups.attention },
+    { title: gt`Running`, rows: groups.running },
+    { title: gt`Unread results`, rows: groups.unread },
+    { title: gt`Waiting on others`, rows: groups.waiting },
+  ].filter(({ rows }) => rows.length && (filter === "all" || rows === groups[filter]));
+  const action = filter === "all" || filter === "attention" ? groups.attention : [];
+  if (!sections.length)
     return (
       <div className="p-3 text-center text-xs text-secondary-label">{gt`No threads found`}</div>
     );
+  const priority = (entry: FocusEntry) =>
+    entry.reason === "direct" || entry.reason === "failed" ? 0 : entry.reason === "follow" ? 2 : 1;
+  for (const { rows } of sections) {
+    rows.sort(
+      (a, b) => priority(a) - priority(b) || b.thread.updatedAt.localeCompare(a.thread.updatedAt),
+    );
+  }
   const next = () => {
-    const index = action.findIndex((t) => keyOf(t) === active);
-    const target = action[(index + 1) % action.length];
+    const index = action.findIndex(({ thread }) => keyOf(thread) === active);
+    const target = action[(index + 1) % action.length]?.thread;
     if (target) onOpen(scopeThreadRef(target.environmentId, target.id));
   };
-  const sections = [
-    { title: gt`Needs attention`, rows: action },
-    { title: gt`Running`, rows: running },
-    { title: gt`Unread results`, rows: unread },
-  ];
   return (
     <div
       className="lite-inbox"
@@ -380,8 +462,6 @@ export function ActivityInbox({
       }}
     >
       {sections.map(({ title, rows }) => {
-        if (!rows.length) return null;
-        rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
         return (
           <section key={title} aria-label={title}>
             <div className="flex h-8 items-center gap-1.5 px-2 text-xs font-medium">
@@ -400,7 +480,7 @@ export function ActivityInbox({
                 </Button>
               )}
             </div>
-            {rows.map((thread) => {
+            {rows.map(({ thread, reason }) => {
               const key = keyOf(thread);
               const checks = badges[key]?.checks;
               const { topStatus } = resolveSidebarThreadStatus(
@@ -409,11 +489,17 @@ export function ActivityInbox({
                 null,
                 gt,
               );
-              const rank = activity(thread, visits);
-              const signal = signals.get(key);
-              const direct = rank === 1 && topStatus;
-              const failure = direct ? direct.icon === "failed" : signal === "failed";
-              const showCheck = signal && checks;
+              const direct = reason === "direct" && topStatus;
+              const failure = direct ? direct.icon === "failed" : reason === "failed";
+              const showCheck =
+                (reason === "failed" ||
+                  reason === "changes" ||
+                  reason === "discussions" ||
+                  reason === "ci" ||
+                  reason === "review") &&
+                checks;
+              const hint =
+                reason === "plan" ? gt`Review plan` : reason === "follow" ? gt`Follow up` : null;
               return (
                 <div
                   key={key}
@@ -429,20 +515,30 @@ export function ActivityInbox({
                     <span className="lite-inbox-row">
                       <span
                         className="lite-signal"
-                        data-tone={failure ? "failed" : rows === action ? "attention" : "normal"}
+                        data-tone={
+                          failure
+                            ? "failed"
+                            : rows === action
+                              ? "attention"
+                              : reason === "review" || reason === "ci"
+                                ? "waiting"
+                                : "normal"
+                        }
                         aria-hidden
                       >
                         {direct ? (
                           <TopStatusIcon icon={direct.icon} />
                         ) : failure ? (
                           <CircleXIcon />
-                        ) : signal === "discussions" ? (
+                        ) : reason === "discussions" ? (
                           <MessageSquareTextIcon />
-                        ) : signal === "changes" ? (
+                        ) : reason === "changes" ? (
                           <CircleAlertIcon />
-                        ) : signal === "review" ? (
-                          <UserRoundIcon />
-                        ) : rows === running ? (
+                        ) : reason === "review" || reason === "ci" ? (
+                          <ClockIcon />
+                        ) : hint ? (
+                          <CircleAlertIcon />
+                        ) : reason === "running" ? (
                           <span className="lite-orbit" />
                         ) : (
                           <span className="lite-unread" />
@@ -464,9 +560,17 @@ export function ActivityInbox({
                               className="lite-reason"
                               data-state={failure ? "failing" : "attention"}
                             >
-                              <span className="truncate">{direct.label}</span>
+                              <span className="truncate">
+                                {direct.icon === "input" ? gt`Needs input` : direct.label}
+                              </span>
                             </span>
                           )}
+                          {reason === "running" && (
+                            <span className="lite-reason" data-state="running">
+                              <ThreadProgress thread={thread} active={key === active} />
+                            </span>
+                          )}
+                          {hint && <span className="lite-reason">{hint}</span>}
                           {showCheck && (
                             <CheckBadges inline checks={checks} prs={thread.pullRequests} />
                           )}

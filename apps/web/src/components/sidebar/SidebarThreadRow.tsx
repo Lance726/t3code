@@ -1,3 +1,5 @@
+import { threadFollowsConnection } from "@t3tools/client-runtime/state/models";
+import { ThreadProgress } from "../../lite/ThreadProgress";
 import { ThreadTag, ThreadChecks } from "../../lite/SidebarBadges";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
@@ -326,6 +328,7 @@ export function SidebarProviderStack(props: {
 }
 
 function SidebarThreadTooltip({
+  progress,
   thread,
   project,
   projectIconFallbacks,
@@ -341,6 +344,7 @@ function SidebarThreadTooltip({
   terminalStatus,
   terminalProcessCount,
 }: {
+  progress?: ReactNode;
   thread: SidebarThreadSummary;
   project: ProjectFaviconProject | null;
   projectIconFallbacks: ReadonlyArray<ProjectFaviconProject>;
@@ -383,6 +387,7 @@ function SidebarThreadTooltip({
           ) : null
         }
       >
+        {progress}
         <ThreadTag threadKey={scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))} />
         {projectDisplayName ? (
           <div className="flex min-w-0 items-center gap-2">
@@ -1130,7 +1135,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     : null;
 
   const { isUnread, status, isWoke, topStatus } = resolveSidebarThreadStatus(
-    thread,
+    variant === "outline" && thread.runtime?.status === "idle" && !threadFollowsConnection(thread)
+      ? { ...thread, runtime: null }
+      : thread,
     lastVisitedAt,
     props.wokeAt,
     gt,
@@ -1165,8 +1172,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     : formatModelSlugName(thread.modelSelection.model);
 
   const projectIconFallbacks = props.projectIconFallbacks ?? [];
+  const progress =
+    variant === "outline" &&
+    !props.preview &&
+    (status === "working" || status === "preparing" || status === "waiting") ? (
+      <ThreadProgress thread={thread} active={props.isRouteThread} />
+    ) : null;
   const detailsTooltip = (
     <SidebarThreadTooltip
+      progress={progress}
       thread={checkoutThread}
       project={props.project}
       projectIconFallbacks={projectIconFallbacks}
@@ -2031,6 +2045,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               props.branchToggle
             )}
             {title}
+            {progress && !(runningSubagents > 0 && shows("subagents")) && (
+              <span className="lite-progress">{progress}</span>
+            )}
             {props.branchSummary}
             {!outline && <ThreadTag threadKey={threadKey} />}
             {outline ? (
