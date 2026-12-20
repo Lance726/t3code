@@ -15,12 +15,12 @@ import { makeThreadFixture, makeStreamingTimelineFixture } from "../test-fixture
 import { DEFAULT_UNIFIED_SETTINGS } from "@t3tools/contracts/settings";
 import { ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts";
 import { deriveProviderInstanceEntries } from "../providerInstances";
+import { FocusBar } from "./FocusBar";
 import { ComposerContextUsage } from "./ComposerContextUsage";
 import { ReviewControl } from "./ReviewControl";
 import {
   SessionRows,
   BranchToggle,
-  BranchSummary,
   ActivityList,
   ActivityInbox,
   groupActivity,
@@ -88,6 +88,10 @@ it("keeps local launches visible after switching to a child and hides unrelated 
   try {
     rememberLaunches(key(root), children);
     await using screen = await render(view(root));
+    await expect.element(screen.getByText("Files")).not.toBeInTheDocument();
+    const toggle = screen.getByRole("button", { name: "Expand Shared skills" });
+    toggle.element().focus();
+    await userEvent.keyboard("{Enter}");
     await screen.getByRole("button", { name: "Files" }).click();
     expect(open).toHaveBeenCalledWith(ref(files));
     await screen.rerender(view(files));
@@ -302,10 +306,55 @@ it("summarizes nested work and does not turn idle threads into completions", asy
     done,
     root,
   ].map((thread, i) => ({ key: String(i), thread, depth: i + 1 }));
-  await using screen = await render(<BranchSummary rows={rows} />);
+  await using screen = await render(
+    <BranchToggle thread={root} rows={rows} open={false} toggle={vi.fn()} />,
+  );
+  const count = screen.getByRole("button", { name: "Expand Shared skills" });
+  await expect.element(count).toHaveTextContent("4");
   await expect
-    .element(screen.getByRole("img", { name: "Needs attention 1 · Running 1 · Done 1" }))
-    .toBeVisible();
+    .element(count)
+    .toHaveAttribute(
+      "aria-description",
+      "Related threads 4 · Needs attention 1 · Running 1 · Done 1",
+    );
+});
+
+it("distinguishes duplicate reviews and separates provider tasks without blocking navigation", async () => {
+  const chat = { ...files, title: "Review" };
+  const copy = { ...mcp, title: "Review", createdAt: "2026-12-11T03:22:00Z" };
+  const task = {
+    ...root,
+    source: {
+      ...root.source,
+      creationSource: "provider" as const,
+      lineage: { ...root.source.lineage, relationshipToParent: "subagent" as const },
+    },
+  };
+  const open = vi.fn();
+  const rows = [task, chat, copy].map((thread) => ({ key: key(thread), thread, depth: 1 }));
+  await using screen = await render(<SessionRows rows={rows} active={null} onOpen={open} />);
+  const times = screen.container.querySelectorAll("time");
+  expect(times).toHaveLength(2);
+  expect(times[0]?.textContent).not.toEqual(times[1]?.textContent);
+  expect(screen.getByText("Conversations").element().getBoundingClientRect().top).toBeLessThan(
+    screen.getByText("Read-only tasks").element().getBoundingClientRect().top,
+  );
+  await screen.getByText("Shared skills").click();
+  expect(open).toHaveBeenCalledWith(ref(root));
+});
+
+it("hides empty filters but keeps the selected one available to exit", async () => {
+  const empty = { attention: 0, waiting: 0, unread: 0, running: 0 };
+  const select = vi.fn();
+  await using screen = await render(<FocusBar counts={empty} selected={null} onSelect={select} />);
+  expect(screen.container.querySelector("[data-lite-focus-bar]")).toBeNull();
+  await screen.rerender(
+    <FocusBar counts={{ ...empty, attention: 1 }} selected="unread" onSelect={select} />,
+  );
+  await expect.element(screen.getByRole("button", { name: "Needs attention 1" })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "Running 0" })).not.toBeInTheDocument();
+  await screen.getByRole("button", { name: "Unread results 0" }).click();
+  expect(select).toHaveBeenCalledWith(null);
 });
 
 it("renders labels and only shows checks for the right open repository and PR", async () => {
