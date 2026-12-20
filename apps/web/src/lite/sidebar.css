@@ -4,15 +4,17 @@
     button[data-sidebar-row^="group:"][aria-expanded] span.truncate {
       color: var(--secondary-label) !important;
       font-size: 12px !important;
-      font-weight: 550 !important;
+      font-weight: 600 !important;
     }
     .lite-outline {
+      --lite-indent: clamp(23px, 7cqi, 31px);
       > span[aria-hidden] {
         display: none;
       }
 
       > [data-sidebar-row] {
         padding-block: 4px !important;
+        padding-inline-start: calc(27px + var(--lite-indent)) !important;
         min-height: 32px !important;
 
         /* Quiet Reading also draws a saved label in the live badge slot. */
@@ -56,7 +58,7 @@
         }
 
         .lite-branch {
-          inset-inline-start: 2px !important;
+          inset-inline-start: calc(2px + var(--lite-indent)) !important;
           button {
             width: 22px !important;
             height: 22px !important;
@@ -242,10 +244,28 @@
     }
   }
 }
-.lite-child-copy > span + span {
+.lite-source {
   font-size: 11px;
   line-height: 15px;
   font-weight: 400;
+}
+@container quiet-nav (width >= 360px) {
+  .lite-child-copy {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .lite-source {
+    flex: none;
+    max-width: 38%;
+    margin-block-start: 0;
+    margin-inline-start: auto;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-lite-child]:not(:hover, :focus-within) .lite-source[data-repeat] {
+      opacity: 0;
+    }
+  }
 }
 [data-lite-child] .lite-child-copy .line-clamp-2 {
   text-wrap: pretty;

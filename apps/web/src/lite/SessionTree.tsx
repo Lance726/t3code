@@ -229,7 +229,12 @@ type Navigation = { active: string | null; onOpen: (target: ScopedThreadRef) => 
 export function SessionRows({ rows, active, onOpen }: Navigation & { rows: readonly Child[] }) {
   const gt = useGT();
   const visits = useUiStateStore((s) => s.threadLastVisitedAtById);
-  return rows.map(({ key, thread, depth, shortcut }) => {
+  return rows.map(({ key, thread, depth, shortcut }, index) => {
+    const previous = rows[index - 1];
+    const repeatedGroup =
+      previous?.shortcut &&
+      previous.depth === depth &&
+      previous.thread.group?.id === thread.group?.id;
     const { topStatus } = resolveSidebarThreadStatus(
       activityRow(thread),
       resolveThreadLastVisitedAt(thread.lastVisitedAt, visits[key]),
@@ -243,7 +248,9 @@ export function SessionRows({ rows, active, onOpen }: Navigation & { rows: reado
         data-lite-child=""
         data-shortcut={shortcut || undefined}
         className={current ? "flex rounded-md bg-sidebar-row-selected" : "flex"}
-        style={{ paddingInlineStart: 14 + Math.min(depth, 4) * 12 }}
+        style={{
+          paddingInlineStart: `calc(var(--lite-indent, 0px) + ${26 + Math.min(depth, 4) * 12}px)`,
+        }}
       >
         <Button
           size="xs-multiline"
@@ -253,14 +260,13 @@ export function SessionRows({ rows, active, onOpen }: Navigation & { rows: reado
           title={thread.title}
           onClick={() => onOpen(scopeThreadRef(thread.environmentId, thread.id))}
         >
-          <span
-            aria-hidden
-            className="h-3 w-2.5 shrink-0 -translate-y-1 rounded-es border-s border-b border-sidebar-foreground/20"
-          />
           <span className="lite-child-copy min-w-0 flex-1 text-start">
             <span className="line-clamp-2 wrap-anywhere">{thread.title}</span>
             {shortcut && (
-              <span className="mt-0.5 flex min-w-0 items-center gap-1 text-secondary-label">
+              <span
+                data-repeat={repeatedGroup || undefined}
+                className="lite-source mt-0.5 flex min-w-0 items-center gap-1 text-secondary-label"
+              >
                 <ArrowUpRightIcon aria-hidden className="size-3 shrink-0" />
                 <span className="truncate">{thread.group?.name ?? gt`Unassigned`}</span>
               </span>
