@@ -12617,7 +12617,6 @@
   "4095267797984b4e": "Follow chat",
   "107b3b6b15d0917a": ["Reset ", ["name"], " to follow chat"],
   "f0d4987b64e1855e": "Configure bots",
-  "c3e156c321cdf2b6": "Review bots",
   "6ffbd2e1edb54bf7": "Click an avatar to change it. These choices are saved on this device for the current environment.",
   "4bbec8f91edf98e0": "No models available",
   "2922cdff90ae226c": "This bot needs an available single model. Check the bot and chat settings.",
@@ -12635,5 +12634,11 @@
   "7f0422f30794c013": "Partial results",
   "1984374ea411d50a": "Unread results",
   "eb25e783391a191f": "CI failed",
-  "8f0e9ee171182f1e": ["Unresolved · ", ["count"]]
+  "8f0e9ee171182f1e": ["Unresolved · ", ["count"]],
+  "33c1c64b13b7c2ba": "Edit bot",
+  "22bce906cfb793b2": "New bot",
+  "15803be23a4fc975": "New bot",
+  "933c14b4ff7e06e0": "This bot name is already in use.",
+  "e12a0e83457bf9ca": "Confirm deletion",
+  "dda0b75fc5854fda": "Delete"
 }

@@ -13965,7 +13965,6 @@
   "4095267797984b4e": "Jak na czacie",
   "107b3b6b15d0917a": ["Przywróć model czatu dla bota ", ["name"]],
   "f0d4987b64e1855e": "Konfiguruj boty",
-  "c3e156c321cdf2b6": "Boty do przeglądu",
   "6ffbd2e1edb54bf7": "Kliknij awatar, aby go zmienić. Ustawienia są zapisywane na tym urządzeniu dla bieżącego środowiska.",
   "4bbec8f91edf98e0": "Brak dostępnych modeli",
   "2922cdff90ae226c": "Ten bot wymaga jednego dostępnego modelu. Sprawdź ustawienia bota i czatu.",
@@ -13983,5 +13982,11 @@
   "7f0422f30794c013": "Wyniki częściowe",
   "1984374ea411d50a": "Nieprzeczytane wyniki",
   "eb25e783391a191f": "Błąd CI",
-  "8f0e9ee171182f1e": ["Nierozwiązane · ", ["count"]]
+  "8f0e9ee171182f1e": ["Nierozwiązane · ", ["count"]],
+  "33c1c64b13b7c2ba": "Edytuj bota",
+  "22bce906cfb793b2": "Nowy bot",
+  "15803be23a4fc975": "Nowy bot",
+  "933c14b4ff7e06e0": "Ta nazwa bota jest już zajęta.",
+  "e12a0e83457bf9ca": "Potwierdź usunięcie",
+  "dda0b75fc5854fda": "Usuń"
 }

@@ -12891,7 +12891,6 @@
   "4095267797984b4e": "Som i chatten",
   "107b3b6b15d0917a": ["Använd chattens modell igen för ", ["name"]],
   "f0d4987b64e1855e": "Konfigurera botar",
-  "c3e156c321cdf2b6": "Granskningsbotar",
   "6ffbd2e1edb54bf7": "Klicka på en avatar för att ändra den. Inställningarna sparas på den här enheten för den aktuella miljön.",
   "4bbec8f91edf98e0": "Inga tillgängliga modeller",
   "2922cdff90ae226c": "Den här boten behöver en enda tillgänglig modell. Kontrollera botens och chattens inställningar.",
@@ -12909,5 +12908,11 @@
   "7f0422f30794c013": "Delresultat",
   "1984374ea411d50a": "Olästa resultat",
   "eb25e783391a191f": "CI misslyckades",
-  "8f0e9ee171182f1e": ["Olösta · ", ["count"]]
+  "8f0e9ee171182f1e": ["Olösta · ", ["count"]],
+  "33c1c64b13b7c2ba": "Redigera bot",
+  "22bce906cfb793b2": "Ny bot",
+  "15803be23a4fc975": "Ny bot",
+  "933c14b4ff7e06e0": "Det här botnamnet används redan.",
+  "e12a0e83457bf9ca": "Bekräfta borttagning",
+  "dda0b75fc5854fda": "Ta bort"
 }

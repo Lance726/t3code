@@ -13151,7 +13151,6 @@
   "4095267797984b4e": "Usar el del chat",
   "107b3b6b15d0917a": ["Volver a usar el modelo del chat para ", ["name"]],
   "f0d4987b64e1855e": "Configurar bots",
-  "c3e156c321cdf2b6": "Bots de revisión",
   "6ffbd2e1edb54bf7": "Haz clic en un avatar para cambiarlo. Las preferencias se guardan en este dispositivo para el entorno actual.",
   "4bbec8f91edf98e0": "No hay modelos disponibles",
   "2922cdff90ae226c": "Este bot requiere un solo modelo disponible. Revisa la configuración del bot y del chat.",
@@ -13169,5 +13168,11 @@
   "7f0422f30794c013": "Resultados parciales",
   "1984374ea411d50a": "Resultados sin leer",
   "eb25e783391a191f": "Falló la CI",
-  "8f0e9ee171182f1e": ["Sin resolver · ", ["count"]]
+  "8f0e9ee171182f1e": ["Sin resolver · ", ["count"]],
+  "33c1c64b13b7c2ba": "Editar bot",
+  "22bce906cfb793b2": "Nuevo bot",
+  "15803be23a4fc975": "Nuevo bot",
+  "933c14b4ff7e06e0": "Ya hay un bot con este nombre.",
+  "e12a0e83457bf9ca": "Confirmar eliminación",
+  "dda0b75fc5854fda": "Eliminar"
 }

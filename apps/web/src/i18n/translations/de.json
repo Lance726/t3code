@@ -13405,7 +13405,6 @@
   "4095267797984b4e": "Wie im Chat",
   "107b3b6b15d0917a": ["Für ", ["name"], " wieder das Chatmodell verwenden"],
   "f0d4987b64e1855e": "Bots konfigurieren",
-  "c3e156c321cdf2b6": "Review-Bots",
   "6ffbd2e1edb54bf7": "Klicke auf einen Avatar, um ihn zu ändern. Die Einstellungen gelten auf diesem Gerät für die aktuelle Umgebung.",
   "4bbec8f91edf98e0": "Keine Modelle verfügbar",
   "2922cdff90ae226c": "Dieser Bot braucht ein einzelnes verfügbares Modell. Prüfe die Bot- und Chateinstellungen.",
@@ -13423,5 +13422,11 @@
   "7f0422f30794c013": "Teilergebnisse",
   "1984374ea411d50a": "Ungelesene Ergebnisse",
   "eb25e783391a191f": "CI fehlgeschlagen",
-  "8f0e9ee171182f1e": ["Offen · ", ["count"]]
+  "8f0e9ee171182f1e": ["Offen · ", ["count"]],
+  "33c1c64b13b7c2ba": "Bot bearbeiten",
+  "22bce906cfb793b2": "Neuer Bot",
+  "15803be23a4fc975": "Neuer Bot",
+  "933c14b4ff7e06e0": "Dieser Bot-Name ist bereits vergeben.",
+  "e12a0e83457bf9ca": "Löschen bestätigen",
+  "dda0b75fc5854fda": "Löschen"
 }
