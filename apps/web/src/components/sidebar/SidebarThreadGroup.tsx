@@ -252,10 +252,7 @@ export function useSidebarOutlines(input: {
     groupOutlines,
     groupOutlinesByGroup,
     toggleGroup,
-    // A collapsed group still shows the open thread's row, so settling it finds the thread after it.
-    orderedThreadKeys: threadKeys.filter(
-      (key) => key === routeKey || !outlines.get(key)?.collapsed,
-    ),
+    orderedThreadKeys: threadKeys.filter((key) => !outlines.get(key)?.collapsed),
   };
 }
 
@@ -432,13 +429,16 @@ export function SidebarThreadGroup(props: {
           section === "active" || section === "pinned" ? undefined : `shelf:${section}`
         }
         aria-expanded={!collapsed}
+        aria-current={active && collapsed ? "location" : undefined}
         onClick={props.onToggle}
         className={cn(
           // The count ends where the rows' status icons end. A touch screen shows the menu button beside it.
           "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1.25 rounded-md ps-0.75 pe-2.5 any-pointer-coarse:pe-9 text-left text-sm font-medium outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-          active
-            ? "text-sidebar-foreground"
-            : "text-sidebar-foreground/75 hover:text-sidebar-foreground",
+          active && collapsed
+            ? "text-info-foreground"
+            : active
+              ? "text-sidebar-foreground"
+              : "text-sidebar-foreground/75 hover:text-sidebar-foreground",
         )}
       >
         <ChevronDownIcon
@@ -467,6 +467,9 @@ export function SidebarThreadGroup(props: {
         >
           {group.name}
         </SharedTooltipTrigger>
+        {active && collapsed && (
+          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-info-foreground" />
+        )}
         {sharedWake ? (
           <span className="flex shrink-0 items-center gap-1 text-xs font-normal text-info-foreground">
             <ClockIcon className="size-3" />
@@ -483,7 +486,6 @@ export function SidebarThreadGroup(props: {
         <span
           className={cn(
             "flex min-w-3 justify-center text-xs font-normal text-secondary-label tabular-nums not-any-pointer-coarse:group-has-[[data-sidebar-action-for]:focus-visible]/thread-group:opacity-0 not-any-pointer-coarse:group-any-hover/thread-group:opacity-0",
-            !statuses.length && "min-w-5 rounded-md bg-sidebar-foreground/5 px-1.5 leading-4.5",
             menuOpen && "not-any-pointer-coarse:opacity-0",
           )}
         >

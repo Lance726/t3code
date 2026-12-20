@@ -12,8 +12,18 @@
   display: none;
 }
 
+[data-lite-focus-bar][data-count="1"] [data-lite-focus-label] {
+  display: inline;
+}
+
+@container lite-focus (width >= 210px) {
+  [data-lite-focus-bar][data-count="2"] [data-lite-focus-label] {
+    display: inline;
+  }
+}
+
 @container lite-focus (width >= 326px) {
-  [data-lite-focus-bar]:not([data-waiting]) [data-lite-focus-label] {
+  [data-lite-focus-bar][data-count="3"] [data-lite-focus-label] {
     display: inline;
   }
 }

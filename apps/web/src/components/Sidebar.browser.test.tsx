@@ -1662,6 +1662,10 @@ it("shows a side chat once under its parent and filters across groups", async ()
   const title = screen.getByText("Shared skills");
   await expect.element(title).toBeVisible();
   const review = screen.getByText("Checkout code review");
+  await expect.element(review).not.toBeInTheDocument();
+  const expand = screen.getByRole("button", { name: "Expand Shared skills" });
+  await expect.element(expand).toHaveTextContent("1");
+  await expand.click();
   await expect.element(review).toBeVisible();
   expect(review.element().closest("li")).toBe(title.element().closest("li"));
   const parentBox = title.element().getBoundingClientRect();
@@ -1671,7 +1675,7 @@ it("shows a side chat once under its parent and filters across groups", async ()
   expect(childBox.left).toBeGreaterThan(parentBox.left);
   expect(childBox.top).toBeGreaterThanOrEqual(parentBox.bottom);
   const toggle = screen.getByRole("button", { name: "Collapse Shared skills" });
-  expect(toggle.element().getBoundingClientRect().right).toBeLessThanOrEqual(parentBox.left);
+  expect(toggle.element().getBoundingClientRect().left).toBeGreaterThanOrEqual(parentBox.right);
 
   // Quiet Reading reserves the last two columns for a generated label and the agent.
   const row = title.element().closest<HTMLElement>("[data-sidebar-row]")!;
@@ -1698,12 +1702,16 @@ it("shows a side chat once under its parent and filters across groups", async ()
   await userEvent.hover(title);
   expect(machine).not.toBeVisible();
   expect(title.element().getBoundingClientRect().width).toBe(titleWidth);
-  expect(toggle.element().getBoundingClientRect().right).toBeLessThanOrEqual(
-    title.element().getBoundingClientRect().left,
+  expect(toggle.element().getBoundingClientRect().left).toBeGreaterThanOrEqual(
+    title.element().getBoundingClientRect().right,
   );
   const settle = row.querySelector('button[aria-label="Settle thread"]')!.getBoundingClientRect();
   expect(settle.right).toBeLessThanOrEqual(row.getBoundingClientRect().right);
-  expect(settle.left).toBeGreaterThanOrEqual(title.element().getBoundingClientRect().right);
+  for (const action of row.querySelectorAll(".lite-row-actions button")) {
+    expect(action.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      toggle.element().getBoundingClientRect().right,
+    );
+  }
   await toggle.click();
   await expect.element(review).not.toBeInTheDocument();
   const heading = screen.getByRole("button", { name: /^Workspace/ });
@@ -1713,6 +1721,8 @@ it("shows a side chat once under its parent and filters across groups", async ()
   expect(customHeading.querySelector(".lucide-folder")).toBeNull();
   await heading.click();
   await expect.element(heading).toHaveAttribute("aria-expanded", "false");
+  await expect.element(title).not.toBeInTheDocument();
+  await expect.element(heading).toHaveAttribute("aria-current", "location");
   expect(heading.element().textContent).toMatch(/Working[ ]*1/);
   await heading.click();
   const running = screen.getByRole("button", { name: "Running 1", exact: true });

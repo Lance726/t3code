@@ -246,7 +246,6 @@ import {
   ActivityFilters,
   ActivityList,
   BranchToggle,
-  BranchSummary,
   SessionRows,
   LaunchObserver,
   useSessionTree,
@@ -2519,8 +2518,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             key,
             section,
             group,
-            // A collapsed group keeps the open thread's row, so the user can see where they are.
-            ...(outline.collapsed && key !== routeRowThreadKey ? { hidden: true } : {}),
+            ...(outline.collapsed ? { hidden: true } : {}),
           },
         ];
       });
@@ -4150,9 +4148,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 toggle={tree.toggle}
                               />
                             ) : null
-                          }
-                          branchSummary={
-                            children && !expanded ? <BranchSummary rows={children} /> : null
                           }
                           sessionRows={
                             children && expanded ? (

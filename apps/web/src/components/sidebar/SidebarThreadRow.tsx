@@ -887,7 +887,6 @@ export function ThreadTopStatusLabel(props: {
 
 type SidebarThreadRowProps = {
   branchToggle?: ReactNode;
-  branchSummary?: ReactNode;
   sessionRows?: ReactNode;
   thread: SidebarThreadSummary;
   // "folder" is a one-line row inside a boring sidebar project folder;
@@ -1759,9 +1758,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       case "title":
         return (
           <>
-            {props.branchToggle}
             {title}
-            {props.branchSummary}
+            {props.branchToggle}
             <ThreadTag threadKey={threadKey} />
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
@@ -2039,16 +2037,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             )}
             {outline ? projectFavicon : null}
             {draftIndicator}
-            {outline && props.branchToggle ? (
-              <span className="lite-branch absolute -start-4 flex">{props.branchToggle}</span>
-            ) : (
-              props.branchToggle
-            )}
             {title}
             {progress && !(runningSubagents > 0 && shows("subagents")) && (
               <span className="lite-progress">{progress}</span>
             )}
-            {props.branchSummary}
+            {props.branchToggle}
             {!outline && <ThreadTag threadKey={threadKey} />}
             {outline ? (
               // The title keeps most of the line: a long machine name truncates first.

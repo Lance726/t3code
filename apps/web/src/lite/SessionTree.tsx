@@ -1,6 +1,7 @@
 import { FocusBar, type FocusFilter } from "./FocusBar";
 import { ThreadProgress } from "./ThreadProgress";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../components/ui/tooltip";
+import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
+import { useFormattingLocale } from "../i18n/I18nProvider";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   type EnvironmentThreadShell,
@@ -15,8 +16,8 @@ import {
   MessageSquareTextIcon,
   ClockIcon,
   CheckIcon,
-  MailIcon,
-  PlayIcon,
+  BotIcon,
+  MessageCircleIcon,
   CircleAlertIcon,
   ChevronRightIcon,
 } from "lucide-react";
@@ -121,81 +122,26 @@ export function useSessionTree(
     scope,
     folders,
   );
-  const visits = useUiStateStore((s) => s.threadLastVisitedAtById);
   const [overrides, setOverrides] = useState(new Map<string, boolean>());
   const [last, setLast] = useState(active);
   if (last !== active) {
     setLast(active);
     const root = active && tree.roots.get(active);
-    if (root && overrides.has(root)) {
+    if (root && overrides.get(root) === false) {
       const next = new Map(overrides);
       next.delete(root);
       setOverrides(next);
     }
   }
   const expanded = new Set<string>();
-  for (const [key, rows] of tree.branches) {
-    if (
-      overrides.get(key) ??
-      (key === active || rows.some((row) => row.key === active || activity(row.thread, visits)))
-    )
-      expanded.add(key);
+  const activeRoot = active && tree.roots.get(active);
+  for (const key of tree.branches.keys()) {
+    if (overrides.get(key) ?? key === activeRoot) expanded.add(key);
   }
   const toggle = useStableCallback((key: string) =>
     setOverrides(new Map(overrides).set(key, !expanded.has(key))),
   );
   return { ...tree, expanded, toggle };
-}
-
-export function BranchSummary({ rows }: { rows: readonly Child[] }) {
-  const gt = useGT();
-  const visits = useUiStateStore((s) => s.threadLastVisitedAtById);
-  const badges = useActivityBadges();
-  const totals = { attention: 0, running: 0, unread: 0, waiting: 0, done: 0 };
-  for (const { thread } of rows) {
-    if (thread.settledOverride === "settled" || thread.snoozedUntil) continue;
-    const focus = focusOf(thread, badges[keyOf(thread)], visits);
-    if (focus) totals[focus.filter]++;
-    else if (thread.latestRun?.status === "completed") totals.done++;
-  }
-  const total = totals.done + totals.attention + totals.unread + totals.running + totals.waiting;
-  const counts = [
-    {
-      count: totals.attention,
-      label: gt`Needs attention`,
-      Icon: CircleAlertIcon,
-      color: "text-warning-foreground",
-    },
-    { count: totals.running, label: gt`Running`, Icon: PlayIcon, color: "text-success-foreground" },
-    {
-      count: totals.unread,
-      label: gt`Unread results`,
-      Icon: MailIcon,
-      color: "text-info-foreground",
-    },
-    {
-      count: totals.waiting,
-      label: gt`Waiting on others`,
-      Icon: ClockIcon,
-      color: "text-secondary-label",
-    },
-    { count: totals.done, label: gt`Done`, Icon: CheckIcon, color: "text-secondary-label" },
-  ].filter((item) => item.count);
-  if (!counts.length) return null;
-  const text = counts.map((item) => item.label + " " + item.count).join(" · ");
-  return (
-    <Tooltip>
-      <TooltipTrigger render={<span className="lite-counts" role="img" aria-label={text} />}>
-        {counts.slice(0, 2).map(({ count, label, Icon, color }) => (
-          <span key={label} className={color}>
-            <Icon aria-hidden />
-            {Icon === CheckIcon && count < total ? count + "/" + total : count}
-          </span>
-        ))}
-      </TooltipTrigger>
-      <TooltipPopup>{text}</TooltipPopup>
-    </Tooltip>
-  );
 }
 
 export function BranchToggle({
@@ -212,14 +158,35 @@ export function BranchToggle({
   const gt = useGT();
   const name = thread.title;
   const visits = useUiStateStore((s) => s.threadLastVisitedAtById);
-  const pending = !open && rows.some((row) => activity(row.thread, visits));
+  const badges = useActivityBadges();
+  const totals = { attention: 0, running: 0, unread: 0, waiting: 0, done: 0 };
+  for (const { thread } of rows) {
+    if (thread.settledOverride === "settled" || thread.snoozedUntil) continue;
+    const focus = focusOf(thread, badges[keyOf(thread)], visits);
+    if (focus) totals[focus.filter]++;
+    else if (thread.latestRun?.status === "completed") totals.done++;
+  }
+  const counts = [
+    { count: totals.attention, label: gt`Needs attention`, color: "text-warning-foreground" },
+    { count: totals.running, label: gt`Running`, color: "text-success-foreground" },
+    { count: totals.unread, label: gt`Unread results`, color: "text-info-foreground" },
+    { count: totals.waiting, label: gt`Waiting on others`, color: "text-secondary-label" },
+    { count: totals.done, label: gt`Done`, color: "text-secondary-label" },
+  ].filter((item) => item.count);
+  const description = [
+    gt`Related threads` + " " + rows.length,
+    ...counts.map((item) => item.label + " " + item.count),
+  ].join(" · ");
   return (
     <Button
       variant="ghost"
-      size="icon-tiny"
+      size="xs"
+      className="shrink-0"
+      data-lite-branch=""
       aria-expanded={open}
       aria-label={open ? gt`Collapse ${{ name }}` : gt`Expand ${{ name }}`}
-      title={gt`Related threads` + " · " + rows.length}
+      title={description}
+      aria-description={description}
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
       onClick={(e) => {
@@ -227,15 +194,16 @@ export function BranchToggle({
         toggle(keyOf(thread));
       }}
     >
-      <ChevronRightIcon
-        className={
-          open
-            ? "size-3 rotate-90"
-            : pending
-              ? "size-3 text-info-foreground"
-              : "size-3 text-secondary-label"
-        }
-      />
+      <span
+        className={cn(
+          "flex items-center gap-1 tabular-nums",
+          counts[0]?.color ?? "text-secondary-label",
+        )}
+      >
+        <MessageCircleIcon className="size-3" aria-hidden />
+        {rows.length}
+        <ChevronRightIcon aria-hidden className={cn("size-2.5", open && "rotate-90")} />
+      </span>
     </Button>
   );
 }
@@ -244,8 +212,42 @@ type Navigation = { active: string | null; onOpen: (target: ScopedThreadRef) => 
 export function SessionRows({ rows, active, onOpen }: Navigation & { rows: readonly Child[] }) {
   const gt = useGT();
   const visits = useUiStateStore((s) => s.threadLastVisitedAtById);
-  return rows.map(({ key, thread, depth, shortcut }, index) => {
-    const previous = rows[index - 1];
+  const locale = useFormattingLocale();
+  const readOnly = new Set<string>();
+  const titles = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const { key, thread } of rows) {
+    const kind = sideThreadKindOf(thread.source);
+    if (kind && sideThreadComposer(kind) === "read-only") readOnly.add(key);
+    if (titles.has(thread.title)) duplicates.add(thread.title);
+    titles.add(thread.title);
+  }
+  const timestamp = duplicates.size
+    ? new Intl.DateTimeFormat(locale, {
+        month: "numeric",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      })
+    : null;
+  // Keep descendants next to their parents when the tree has multiple levels.
+  const split = readOnly.size > 0 && rows.every((row) => row.depth === 1);
+  const ordered = split
+    ? rows.toSorted((a, b) => Number(readOnly.has(a.key)) - Number(readOnly.has(b.key)))
+    : rows;
+  return ordered.map(({ key, thread, depth, shortcut }, index) => {
+    const previous = ordered[index - 1];
+    const task = readOnly.has(key);
+    const label =
+      split && (!previous || task !== readOnly.has(previous.key))
+        ? task
+          ? gt`Read-only tasks`
+          : gt`Conversations`
+        : null;
+    const stamp = duplicates.has(thread.title)
+      ? timestamp?.format(new Date(thread.createdAt))
+      : null;
     const repeatedGroup =
       previous?.shortcut &&
       previous.depth === depth &&
@@ -262,56 +264,94 @@ export function SessionRows({ rows, active, onOpen }: Navigation & { rows: reado
         key={key}
         data-lite-child=""
         data-shortcut={shortcut || undefined}
-        className={current ? "flex rounded-md bg-sidebar-row-selected" : "flex"}
+        className="flex min-w-0 flex-col"
         style={{
           paddingInlineStart: `calc(var(--lite-indent, 0px) + ${26 + Math.min(depth, 4) * 12}px)`,
         }}
       >
-        <Button
-          size="xs-multiline"
-          variant={current ? "ghost" : "ghost-muted"}
-          aria-current={current ? "page" : undefined}
-          className="w-full min-w-0 justify-start"
-          title={thread.title}
-          onClick={() => onOpen(scopeThreadRef(thread.environmentId, thread.id))}
-        >
-          <span className="lite-child-copy min-w-0 flex-1 text-start">
-            <span className="line-clamp-2 wrap-anywhere">{thread.title}</span>
-            {shortcut && (
-              <span
-                data-repeat={repeatedGroup || undefined}
-                className="lite-source mt-0.5 flex min-w-0 items-center gap-1 text-secondary-label"
-              >
-                <ArrowUpRightIcon aria-hidden className="size-3 shrink-0" />
-                <span className="truncate">{thread.group?.name ?? gt`Unassigned`}</span>
-              </span>
-            )}
+        {label && (
+          <span
+            data-lite-section=""
+            className="flex items-center gap-2 px-2 pt-1.5 pb-0.5 text-2xs text-secondary-label"
+          >
+            {label}
+            <span className="h-px flex-1 bg-border/60" />
           </span>
-          {!shortcut && (
-            <>
-              <ThreadTag threadKey={key} />
-              {thread.pullRequests.length > 0 && (
-                <ThreadChecks threadKey={key} prs={thread.pullRequests} />
+        )}
+        <span className={cn("flex min-w-0", current && "rounded-md bg-sidebar-row-selected")}>
+          <Button
+            size="xs-multiline"
+            variant={current ? "ghost" : "ghost-muted"}
+            aria-current={current ? "page" : undefined}
+            className="w-full min-w-0 justify-start"
+            title={stamp ? thread.title + " · " + stamp : thread.title}
+            onClick={() => onOpen(scopeThreadRef(thread.environmentId, thread.id))}
+          >
+            {task && (
+              <BotIcon
+                aria-label={gt`Read-only tasks`}
+                className="size-3.5 shrink-0 text-secondary-label"
+              />
+            )}
+            <span
+              className={cn(
+                "lite-child-copy min-w-0 flex-1 text-start",
+                !task && "text-sidebar-foreground",
               )}
-            </>
-          )}
-          {status === "working" || status === "preparing" || status === "waiting" ? (
-            <span className="lite-progress">
-              <ThreadProgress thread={thread} active={current} />
-            </span>
-          ) : null}
-          {topStatus ? (
-            <span role="img" aria-label={topStatus.label} className={topStatus.className}>
-              {topStatus.icon === "working" ? (
-                <span className="lite-orbit" />
-              ) : topStatus.icon === "done" ? (
-                <span className="lite-unread" />
-              ) : (
-                <TopStatusIcon icon={topStatus.icon} />
+            >
+              <span
+                className={
+                  stamp
+                    ? "flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-1.5"
+                    : undefined
+                }
+              >
+                <span className="line-clamp-2 wrap-anywhere">{thread.title}</span>
+                {stamp && (
+                  <time
+                    dateTime={thread.createdAt}
+                    className="truncate text-2xs text-secondary-label tabular-nums"
+                  >
+                    {stamp}
+                  </time>
+                )}
+              </span>
+              {shortcut && (
+                <span
+                  data-repeat={repeatedGroup || undefined}
+                  className="lite-source mt-0.5 flex min-w-0 items-center gap-1 text-secondary-label"
+                >
+                  <ArrowUpRightIcon aria-hidden className="size-3 shrink-0" />
+                  <span className="truncate">{thread.group?.name ?? gt`Unassigned`}</span>
+                </span>
               )}
             </span>
-          ) : null}
-        </Button>
+            {!shortcut && (
+              <>
+                <ThreadTag threadKey={key} />
+                {thread.pullRequests.length > 0 && (
+                  <ThreadChecks threadKey={key} prs={thread.pullRequests} />
+                )}
+              </>
+            )}
+            {status === "working" || status === "preparing" || status === "waiting" ? (
+              <span className="lite-progress">
+                <ThreadProgress thread={thread} active={current} />
+              </span>
+            ) : null}
+            {topStatus ? (
+              <span role="img" aria-label={topStatus.label} className={topStatus.className}>
+                {topStatus.icon === "working" ? (
+                  <span className="lite-orbit" />
+                ) : topStatus.icon === "done" ? (
+                  <span className="lite-unread" />
+                ) : (
+                  <TopStatusIcon icon={topStatus.icon} />
+                )}
+              </span>
+            ) : null}
+          </Button>
+        </span>
       </span>
     );
   });
