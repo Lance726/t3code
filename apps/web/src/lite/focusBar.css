@@ -1,0 +1,25 @@
+[data-lite-focus-bar] {
+  container: lite-focus / inline-size;
+}
+
+/* The installed sidebar theme otherwise gives all Lucide icons the same muted color. */
+[data-lite-focus-bar] [data-slot="toggle"] span svg.lucide {
+  color: inherit;
+  margin-inline: 0;
+}
+
+[data-lite-focus-label] {
+  display: none;
+}
+
+@container lite-focus (width >= 326px) {
+  [data-lite-focus-bar]:not([data-waiting]) [data-lite-focus-label] {
+    display: inline;
+  }
+}
+
+@container lite-focus (width >= 404px) {
+  [data-lite-focus-label] {
+    display: inline;
+  }
+}

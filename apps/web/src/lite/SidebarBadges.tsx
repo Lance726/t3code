@@ -171,6 +171,17 @@ export function ThreadTag({ threadKey, outline }: { threadKey: string; outline?:
   );
 }
 
+function ciProgress(state: CheckState) {
+  if (state.checksIncomplete || !state.shared) return "…";
+  const jobs = Object.entries(state.shared.statuses).filter(
+    ([name]) => name.toLowerCase() !== "app-center/human-approval",
+  );
+  const completed = jobs.filter(
+    ([, status]) => status !== "pending" && status !== "action-required",
+  ).length;
+  return jobs.length ? completed + "/" + jobs.length : "…";
+}
+
 export function CheckBadges({
   inline,
   checks,
@@ -189,7 +200,7 @@ export function CheckBadges({
     const state = checks[key];
     if (!state) return [];
     const draft = state.draft ?? pr.snapshot.isDraft;
-    const review = state.review ?? (state.approvalPending && !draft ? gt`Review required` : null);
+    const review = state.review ?? (state.approvalPending && !draft ? gt`Awaiting review` : null);
     const count = state.unresolved ?? 0;
     const notes = count > 0 ? String(count) + (state.moreThreads ? "+" : "") : null;
     const ci =
@@ -216,7 +227,7 @@ export function CheckBadges({
       state.ci === "failing" && { tone: "failing", text: "×" },
       notes && { tone: "attention", text: notes, Icon: MessageSquareTextIcon },
       changes && { tone: "attention", text: changes, Icon: PencilLineIcon },
-      state.ci === "pending" && { tone: "pending", text: "…" },
+      state.ci === "pending" && { tone: "pending", text: ciProgress(state), ciProgress: true },
       (state.checksIncomplete || state.moreThreads) && {
         tone: "pending",
         text: gt`Partial results`,
@@ -252,7 +263,7 @@ export function CheckBadges({
             gt`CI failed`
           ) : inline && Icon === MessageSquareTextIcon ? (
             gt`Unresolved · ${{ count: text }}`
-          ) : tone === "passing" || tone === "failing" || text === "…" ? (
+          ) : tone === "passing" || tone === "failing" || primary.ciProgress ? (
             <>CI {text}</>
           ) : (
             text

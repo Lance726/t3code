@@ -159,7 +159,7 @@
   background: transparent;
 }
 .lite-check[data-state="pending"] {
-  color: var(--warning-foreground);
+  color: var(--secondary-label);
 }
 .lite-check[data-state="failing"] {
   color: var(--error-foreground);
@@ -177,7 +177,7 @@
   }
 }
 .lite-check[data-state="review"] {
-  color: var(--info-foreground);
+  color: var(--secondary-label);
 }
 .lite-check[data-state="attention"] {
   color: var(--warning-foreground);
@@ -270,6 +270,23 @@
 [data-lite-child] .lite-child-copy .line-clamp-2 {
   text-wrap: pretty;
 }
+.lite-progress {
+  min-width: 0;
+  max-width: 32%;
+  flex: 0 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--success-foreground);
+  font-variant-numeric: tabular-nums;
+}
+@container quiet-nav (width < 340px) {
+  .lite-progress {
+    display: none;
+  }
+}
 .lite-orbit,
 .lite-unread {
   display: inline-block;
@@ -279,6 +296,7 @@
   color: var(--link, var(--info-foreground));
 }
 .lite-orbit {
+  color: var(--success-foreground);
   width: 12px;
   height: 12px;
   border: 1.5px solid color-mix(in srgb, currentColor 26%, transparent);
@@ -338,10 +356,13 @@
     svg {
       width: 14px;
       height: 14px;
-      color: inherit;
+      color: inherit !important;
     }
     &[data-tone="attention"] {
       color: var(--warning-foreground);
+    }
+    &[data-tone="waiting"] {
+      color: var(--secondary-label);
     }
     &[data-tone="failed"] {
       color: var(--error-foreground);
@@ -363,6 +384,13 @@
   align-items: center;
   white-space: nowrap;
   color: var(--warning-foreground);
+  &[data-state="running"] {
+    color: var(--success-foreground);
+  }
+  &[data-state="pending"],
+  &[data-state="review"] {
+    color: var(--secondary-label);
+  }
   &[data-state="failing"] {
     color: var(--error-foreground);
   }

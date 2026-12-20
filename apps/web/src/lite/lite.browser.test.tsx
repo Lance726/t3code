@@ -23,6 +23,7 @@ import {
   BranchSummary,
   ActivityList,
   ActivityInbox,
+  groupActivity,
   useSessionTree,
   rememberLaunches,
 } from "./SessionTree";
@@ -350,7 +351,7 @@ it("prioritizes unresolved reviews, separates approval from CI and respects draf
   const passed = { ci: "passing", approvalPending: true };
   await using screen = await render(renderCheck({ ...passed, unresolved: 2 }));
   await expect
-    .element(screen.getByRole("img", { name: /Unresolved discussions · 2.*Review required/ }))
+    .element(screen.getByRole("img", { name: /Unresolved discussions · 2.*Awaiting review/ }))
     .toBeVisible();
   await screen.rerender(renderCheck({ ...passed, unresolved: 3, moreThreads: true, draft: true }));
   await expect.element(screen.getByText("3+")).toBeVisible();
@@ -359,7 +360,7 @@ it("prioritizes unresolved reviews, separates approval from CI and respects draf
   await screen.rerender(renderCheck({ ...passed, changesRequested: true }));
   await expect.element(screen.getByText("Changes requested")).toBeVisible();
   await screen.rerender(renderCheck(passed));
-  await expect.element(screen.getByText("Review required")).toBeVisible();
+  await expect.element(screen.getByText("Awaiting review")).toBeVisible();
   await screen.rerender(renderCheck({ ci: "passing" }));
   await expect.element(screen.getByText("CI ✓")).toBeVisible();
 });
@@ -443,8 +444,39 @@ it("places each thread in one inbox section, promotes review work and skips defe
       assistantMessageId: null,
     },
   });
-  const threads = indexThreads([input, review, deferred, working, unread]).byKey;
+  const approval = makeThreadFixture({
+    id: ThreadId.make("waiting"),
+    title: "Awaiting a reviewer",
+    pullRequests: [makePr(3)],
+  });
+  const ci = makeThreadFixture({
+    id: ThreadId.make("build"),
+    title: "Building",
+    pullRequests: [makePr(4)],
+  });
+  const threads = indexThreads([input, review, deferred, working, unread, approval, ci]).byKey;
   const badges = {
+    [key(approval)]: {
+      labels: [],
+      checks: { "org/repo#3": { ci: "passing", approvalPending: true } },
+    },
+    [key(ci)]: {
+      labels: [],
+      checks: {
+        "org/repo#4": {
+          ci: "pending",
+          shared: {
+            head: "commit",
+            observedAt: 123,
+            statuses: {
+              build: "success" as const,
+              test: "pending" as const,
+              "app-center/human-approval": "pending" as const,
+            },
+          },
+        },
+      },
+    },
     [key(review)]: { labels: [], checks: { "org/repo#1": { unresolved: 2 } } },
     [key(deferred)]: { labels: [], checks: { "org/repo#2": { ci: "failing" } } },
   };
@@ -472,6 +504,16 @@ it("places each thread in one inbox section, promotes review work and skips defe
     .not.toBeInTheDocument();
   await expect.element(screen.getByText("MCP")).not.toBeInTheDocument();
   await expect.element(screen.getByText("Unresolved · 2")).toBeVisible();
+  const waiting = screen.getByRole("region", { name: "Waiting on others" });
+  await expect.element(waiting.getByText("Awaiting review")).toBeVisible();
+  await expect.element(waiting.getByText("CI 1/2")).toBeVisible();
+  const groups = groupActivity({ threads, settled: new Set([key(deferred)]) }, badges, {});
+  expect([
+    groups.attention.length,
+    groups.running.length,
+    groups.unread.length,
+    groups.waiting.length,
+  ]).toEqual([2, 1, 1, 2]);
   await screen.getByRole("button", { name: /Next/ }).click();
   expect(open).toHaveBeenCalledWith(ref(review));
   await userEvent.keyboard("n");
@@ -623,4 +665,17 @@ it("shares only matching GitHub checks and retains native metadata and approval 
   ]) {
     expect(matchSharedChecks({ ...detail, ...patch }, status)).toBeNull();
   }
+});
+
+it("keeps manual follow-ups actionable and counts canonical threads only once", () => {
+  const flagged = { labels: [{ name: "待跟进", hue: 1 }], checks: {} };
+  const parent = { ...root, hasActionableProposedPlan: true };
+  const child = { ...files, group: { name: "Files", id: "f" } };
+  const tree = indexThreads([parent, child, mcp], [{ parent: key(parent), child: key(child) }]);
+  const groups = groupActivity(
+    { threads: tree.byKey },
+    { [key(child)]: flagged, [key(mcp)]: { labels: [{ name: "调研", hue: 2 }], checks: {} } },
+    {},
+  );
+  expect(groups.attention.map((entry) => entry.reason)).toEqual(["plan", "follow"]);
 });

@@ -246,7 +246,9 @@ import { createSidebarListMotion } from "./Sidebar.motion";
 import { createSidebarShiftGuard } from "./Sidebar.shiftGuard";
 import { pickSnoozePreset, resolveSnoozePresets, type SnoozePreset } from "./Sidebar.snooze";
 import { deriveProviderEntriesByEnvironment } from "../providerInstances";
+import type { FocusFilter } from "../lite/FocusBar";
 import {
+  ActivityFilters,
   ActivityList,
   BranchToggle,
   BranchSummary,
@@ -1243,8 +1245,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const chosenProjectScope = resolveProjectScope(persistedProjectScopeKeys);
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
   const showRecentSearches = searchFocused && !isSearchingThreads && recentSearches.length > 0;
-  const [activityOnly, setActivityOnly] = useState(false);
-  const showActivity = activityOnly && !isSearchingThreads && !showRecentSearches;
+  const [activityFilter, setActivityFilter] = useState<FocusFilter | "all" | null>(null);
+  const showActivity = activityFilter !== null && !isSearchingThreads && !showRecentSearches;
   const showThreadList = !isSearchingThreads && !showRecentSearches && !showActivity;
   const allThreads = useQuietThreadShells(isSearchingThreads);
   const threads =
@@ -1814,7 +1816,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       event.preventDefault();
       event.stopPropagation();
       if (isSearchingThreads) clearThreadSearch();
-      else if (showActivity) setActivityOnly(false);
+      else if (showActivity) setActivityFilter(null);
       else event.currentTarget.blur();
       return;
     }
@@ -3848,7 +3850,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               onToggleActivity={() => {
                 clearThreadSearch();
                 setSearchFocused(false);
-                setActivityOnly(!showActivity);
+                setActivityFilter(showActivity ? null : "all");
               }}
               hasProjects={projects.length > 0 || excludedIds.length > 0}
               projectScope={
@@ -3913,6 +3915,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 </SharedTooltipTrigger>
               </div>
             ) : null}
+            {!isSearchingThreads && !showRecentSearches && tree.byKey.size > 0 && (
+              <ActivityFilters
+                threads={tree.byKey}
+                snoozed={snoozedThreadKeys}
+                settled={settledThreadKeys}
+                selected={activityFilter}
+                onSelect={setActivityFilter}
+              />
+            )}
             {routeThreadRef ? <LaunchObserver current={routeThreadRef} /> : null}
           </SidebarGroup>
         }
@@ -3998,6 +4009,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           {/* A scope can hide every active thread; say so even when its project still has settled ones. */}
           {showActivity ? (
             <ActivityList
+              filter={activityFilter}
+              settled={settledThreadKeys}
               threads={tree.byKey}
               snoozed={snoozedThreadKeys}
               active={routeThreadKey}
