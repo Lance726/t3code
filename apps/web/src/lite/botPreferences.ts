@@ -7,6 +7,8 @@ import type { ModelEsque } from "../components/chat/providerIconUtils";
 const BotPreferences = Schema.Record(
   Schema.String,
   Schema.Struct({
+    name: Schema.optionalKey(Schema.String),
+    prompt: Schema.optionalKey(Schema.String),
     avatar: Schema.optionalKey(Schema.NullOr(Schema.String)),
     selection: Schema.optionalKey(Schema.NullOr(ModelSelection)),
   }),
@@ -14,14 +16,19 @@ const BotPreferences = Schema.Record(
 export type BotPreferences = typeof BotPreferences.Type;
 const empty: BotPreferences = {};
 
-const botKey = (environmentId: EnvironmentId) => `t3.lite.bots.v1:${environmentId}`;
+const botKey = (environmentId: EnvironmentId) => `t3.lite.bots.v2:${environmentId}`;
+
+// Older builds can still read their original avatar and model choices after a rollback.
+function legacyChoices(environmentId: EnvironmentId) {
+  return readLocalStorageValue(`t3.lite.bots.v1:${environmentId}`, empty, BotPreferences);
+}
 
 export function readBotPreferences(environmentId: EnvironmentId) {
-  return readLocalStorageValue(botKey(environmentId), empty, BotPreferences);
+  return readLocalStorageValue(botKey(environmentId), legacyChoices(environmentId), BotPreferences);
 }
 
 export function useBotPreferences(environmentId: EnvironmentId) {
-  return useLocalStorage(botKey(environmentId), empty, BotPreferences);
+  return useLocalStorage(botKey(environmentId), legacyChoices(environmentId), BotPreferences);
 }
 
 export function availableBotModel(

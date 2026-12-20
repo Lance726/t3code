@@ -10651,9 +10651,11 @@
   "a249c54a2e2de3b4": "Processeur",
   "15166c1be00d83be": "Indisponible",
   "107b3b6b15d0917a": ["Réutiliser le modèle du chat pour ", ["name"]],
+  "33c1c64b13b7c2ba": "Modifier le bot",
+  "22bce906cfb793b2": "Nouveau bot",
   "f0d4987b64e1855e": "Configurer les bots",
-  "c3e156c321cdf2b6": "Bots de revue",
   "6ffbd2e1edb54bf7": "Cliquez sur un avatar pour le modifier. Les réglages sont enregistrés sur cet appareil pour l’environnement actuel.",
+  "15803be23a4fc975": "Nouveau bot",
   "4bbec8f91edf98e0": "Aucun modèle disponible",
   "9086c514bf648d6b": [
     [
@@ -18153,6 +18155,7 @@
   "93b7ec1b229a1891": "Les paramètres partagés nécessitent l’autorisation de modifier chaque checkout de ce groupe.",
   "89d42b4f72b4fa15": "Cette connexion ne peut pas modifier ce projet.",
   "1381f649a54865d2": "Nom",
+  "933c14b4ff7e06e0": "Ce nom de bot est déjà utilisé.",
   "82b10d50406f35b8": "Le nom commun de ce groupe de projets dans la barre latérale et les listes de fils.",
   "5c0bce378e4ca231": "Réinitialiser le nom du projet à la valeur par défaut",
   "6776ca527dd2a19f": "Réinitialiser l’icône du projet à la valeur par défaut",
@@ -18969,6 +18972,8 @@
   "fcc3128b08de70fe": "Sélectionnez un projet",
   "855b8ea5de8616f2": "Chemin du checkout",
   "86d681e02962bb29": "Prompt",
+  "e12a0e83457bf9ca": "Confirmer la suppression",
+  "dda0b75fc5854fda": "Supprimer",
   "e5e19dc51cb59522": "Que doit faire l’agent à chaque exécution ?",
   "01782108a7ae1111": [
     ["webhookDenial"],

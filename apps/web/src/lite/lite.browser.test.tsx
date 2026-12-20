@@ -25,6 +25,7 @@ import {
   useSessionTree,
   rememberLaunches,
 } from "./SessionTree";
+import { readBotPreferences } from "./botPreferences";
 import { botMentions, reviewBots } from "./bots";
 import { indexThreads, launchedKeys } from "./relations";
 
@@ -172,7 +173,11 @@ it("keeps each bot's model and avatar local and restores follow chat", async () 
   await page.viewport(1040, 780);
   const open = vi.fn(async (_message: unknown) => true);
   using cleanup = new DisposableStack();
-  cleanup.defer(() => localStorage.removeItem("t3.lite.bots.v1:bot-test"));
+  cleanup.defer(() => localStorage.removeItem("t3.lite.bots.v2:bot-test"));
+  const legacyKey = "t3.lite.bots.v1:bot-test";
+  const previous = JSON.stringify({ TestReview: { selection: { instanceId, model: "original" } } });
+  localStorage.setItem(legacyKey, previous);
+  cleanup.defer(() => localStorage.removeItem(legacyKey));
   const view = (environmentId = reviewProps.environmentId) => (
     <div style={{ width: 248 }}>
       <ReviewControl {...reviewProps} environmentId={environmentId} open={open} />
@@ -185,6 +190,14 @@ it("keeps each bot's model and avatar local and restores follow chat", async () 
     await expect.element(page.getByRole("dialog")).toBeVisible();
   };
   await configure();
+  const avatar = page.getByRole("button", { name: "Change QuickReview avatar" });
+  const original = avatar.element().querySelector("img")!.src;
+  await avatar.click();
+  await expect
+    .element(page.getByRole("button", { name: "Fox" }))
+    .toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Otter" }).click();
+  await expect.poll(() => avatar.element().querySelector("img")!.src).not.toBe(original);
   const quick = page.getByRole("button", { name: "QuickReview model" });
   await quick.click();
   await page.getByRole("option", { name: /target model/i }).click();
@@ -215,7 +228,11 @@ it("keeps each bot's model and avatar local and restores follow chat", async () 
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await run.click();
   expect(open.mock.lastCall?.[0]).not.toHaveProperty("modelSelection");
-  expect(run.element().querySelector("img")).toBeNull();
+  expect(run.element().querySelector("img")?.src).toBe(original);
+  expect(readBotPreferences(reviewProps.environmentId).TestReview?.selection?.model).toBe(
+    "original",
+  );
+  expect(localStorage.getItem(legacyKey)).toBe(previous);
 });
 
 it("selecting a review preset waits for the primary action and sends the same prompt as @", async () => {
@@ -481,4 +498,77 @@ it("shows the token ratio at 80% and keeps the exact count accessible in a narro
   await expect.element(screen.getByText("80%")).not.toBeVisible();
   await trigger.click();
   await expect.element(screen.getByText("480,000 of 600,000 tokens")).toBeVisible();
+});
+
+it("shares saved bots with @, keeps edits local, and restores preset prompts", async () => {
+  await page.viewport(1040, 780);
+  using cleanup = new DisposableStack();
+  cleanup.defer(() => localStorage.removeItem("t3.lite.bots.v2:bot-test"));
+  const open = vi.fn(async (_message: unknown) => true);
+  await using screen = await render(<ReviewControl {...reviewProps} open={open} />);
+  const action = screen.getByRole("button", { name: "Choose project action" });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const configure = async () => {
+    await action.click();
+    await page.getByRole("menuitem", { name: "Configure bots" }).click();
+  };
+  const mention = (name: string) =>
+    botMentions(name, readBotPreferences(reviewProps.environmentId))[0];
+  await configure();
+  await button("New bot").click();
+  const name = page.getByRole("textbox", { name: "Name" });
+  const prompt = page.getByRole("textbox", { name: "Prompt" });
+  await name.fill("quickREVIEW");
+  await prompt.fill("Check event boundaries");
+  await expect.element(button("Save")).toBeDisabled();
+  await name.fill("EventCheck");
+  await button("Change EventCheck avatar").click();
+  await button("Dog").click();
+  await button("EventCheck model").click();
+  await page.getByRole("option", { name: /target model/i }).click();
+  await button("Save").click();
+  await expect.element(button("Edit EventCheck")).toBeVisible();
+  expect(mention("event")).toMatchObject({
+    label: "@EventCheck",
+    avatar: "Dog",
+    prompt: "Check event boundaries",
+    selection: { model: "target" },
+  });
+  await button("Close").click();
+  await action.click();
+  await page.getByRole("menuitem", { name: /EventCheck/ }).click();
+  await button("Run EventCheck").click();
+  expect(open).toHaveBeenCalledWith(
+    expect.objectContaining({
+      text: "Check event boundaries",
+      modelSelection: { instanceId, model: "target" },
+    }),
+  );
+  await configure();
+  await button("Edit EventCheck").click();
+  await name.fill("TraceCheck");
+  await prompt.fill("Verify traces");
+  await button("Save").click();
+  expect(mention("event")).toBeUndefined();
+  expect(botMentions("trace", readBotPreferences(EnvironmentId.make("other")))).toEqual([]);
+  expect(mention("trace")?.prompt).toBe("Verify traces");
+  await button("Edit TraceCheck").click();
+  await button("Delete").click();
+  await button("Confirm deletion").click();
+  expect(mention("trace")).toBeUndefined();
+  await button("Edit QuickReview").click();
+  await prompt.fill("Draft");
+  await button("Cancel").click();
+  expect(mention("quick")?.prompt).toBe(reviewBots[0].prompt);
+  await button("Edit QuickReview").click();
+  await prompt.fill("Review tests only");
+  await button("Save").click();
+  expect(mention("quick")?.prompt).toBe("Review tests only");
+  await button("Edit QuickReview").click();
+  await button("Reset to default").click();
+  await button("Save").click();
+  expect(mention("quick")?.prompt).toBe(reviewBots[0].prompt);
+  await button("Close").click();
+  await expect.element(button("Run QuickReview")).toBeVisible();
+  expect(open).toHaveBeenCalledTimes(1);
 });

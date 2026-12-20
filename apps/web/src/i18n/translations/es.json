@@ -10574,9 +10574,11 @@
   "a249c54a2e2de3b4": "CPU",
   "15166c1be00d83be": "No disponible",
   "107b3b6b15d0917a": ["Volver a usar el modelo del chat para ", ["name"]],
+  "33c1c64b13b7c2ba": "Editar bot",
+  "22bce906cfb793b2": "Nuevo bot",
   "f0d4987b64e1855e": "Configurar bots",
-  "c3e156c321cdf2b6": "Bots de revisión",
   "6ffbd2e1edb54bf7": "Haz clic en un avatar para cambiarlo. Las preferencias se guardan en este dispositivo para el entorno actual.",
+  "15803be23a4fc975": "Nuevo bot",
   "4bbec8f91edf98e0": "No hay modelos disponibles",
   "9086c514bf648d6b": [
     [
@@ -18062,6 +18064,7 @@
   "93b7ec1b229a1891": "Los ajustes compartidos requieren permiso para cambiar todos los checkouts de este grupo.",
   "89d42b4f72b4fa15": "Esta conexión no puede cambiar este proyecto.",
   "1381f649a54865d2": "Nombre",
+  "933c14b4ff7e06e0": "Ya hay un bot con este nombre.",
   "82b10d50406f35b8": "El nombre compartido de este grupo de proyectos en la barra lateral y en las listas de hilos.",
   "5c0bce378e4ca231": "Restablecer el nombre del proyecto al valor predeterminado",
   "6776ca527dd2a19f": "Restablecer el icono del proyecto al valor predeterminado",
@@ -18868,6 +18871,8 @@
   "fcc3128b08de70fe": "Selecciona un proyecto",
   "855b8ea5de8616f2": "Ruta del checkout",
   "86d681e02962bb29": "Prompt",
+  "e12a0e83457bf9ca": "Confirmar eliminación",
+  "dda0b75fc5854fda": "Eliminar",
   "e5e19dc51cb59522": "¿Qué debe hacer el agente cada vez que se ejecute?",
   "01782108a7ae1111": [
     ["webhookDenial"],
