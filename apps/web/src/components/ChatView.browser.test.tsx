@@ -1799,3 +1799,56 @@ it("opening the sidebar sheet with its shortcut closes the composer model picker
   );
   await expect.element(search).not.toBeInTheDocument();
 });
+
+it("filters @ mentions without losing the caret and inserts a workspace path via @/", async () => {
+  const thread = threadWithHistory("mention-filter", 1);
+  const sibling = threadWithHistory("sidebar", 1);
+  using _environment = installFakeEnvironment([thread, sibling]);
+  const paths = vi.fn(({ query }: { query: string }) =>
+    Effect.succeed({
+      entries: [{ kind: "file", path: query ? "src/Sidebar.tsx" : "README.md" }],
+      truncated: false,
+    }),
+  );
+  using _paths = answerRpc(WS_METHODS.projectsSearchEntries, paths);
+  await using _app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
+  await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
+  const editor = page.getByTestId("composer-editor");
+  await editor.click();
+  await insertText("@");
+  const drawer = page.getByRole("listbox", { name: "Mentions" });
+  await expect.element(drawer.getByText("@QuickReview")).toBeVisible();
+  await expect.element(drawer.getByText(sibling.title)).toBeVisible();
+  await expect.element(drawer.getByText("README.md")).toBeInTheDocument();
+  const group = page.getByRole("group", { name: "Mentions", exact: true });
+  await group.getByRole("button", { name: "Files", exact: true }).click();
+  await expect.element(drawer.getByText("README.md")).toBeVisible();
+  await expect.element(drawer.getByText(sibling.title)).not.toBeInTheDocument();
+  await group.getByRole("button", { name: "Threads", exact: true }).click();
+  await expect.element(editor).toHaveFocus();
+  await expect.element(drawer.getByText("@QuickReview")).not.toBeInTheDocument();
+  await expect.element(drawer.getByText(sibling.title)).toBeVisible();
+  await group.getByRole("button", { name: "Models", exact: true }).click();
+  await expect.element(drawer.getByRole("option").first()).toBeVisible();
+  await group.getByRole("button", { name: "Bots", exact: true }).click();
+  await expect.element(drawer.getByText("@QuickReview")).toBeVisible();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(drawer).not.toBeInTheDocument();
+  await userEvent.keyboard("{Backspace}");
+  await insertText("请看，@/Side");
+  await expect.element(drawer.getByText("Sidebar.tsx")).toBeVisible();
+  await expect.element(drawer.getByText(sibling.title)).not.toBeInTheDocument();
+  expect(paths).toHaveBeenCalledWith(expect.objectContaining({ query: "Side" }));
+  await userEvent.keyboard("{Enter}");
+  await expect.element(editor).toHaveTextContent("请看，Sidebar.tsx");
+  expect(readComposerDraftPrompt(scopeThreadRef(ENVIRONMENT_ID, thread.id))).toContain(
+    "请看，[Sidebar.tsx](src/Sidebar.tsx)",
+  );
+  await insertText("@bot");
+  await expect.element(drawer.getByText("@QuickReview")).toBeVisible();
+  await expect
+    .element(group.getByRole("button", { name: "Bots" }))
+    .toHaveAttribute("aria-pressed", "true");
+  await userEvent.keyboard("{ArrowDown}");
+  await expect.element(drawer.getByRole("option").nth(1)).toHaveAttribute("aria-selected", "true");
+});

@@ -28,7 +28,7 @@ import {
 import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
 import { matchesPullRequestQuery } from "@t3tools/shared/pullRequestComposerTrigger";
 
-import type { ComposerTrigger } from "../../composer-logic";
+import { composerMentionQuery, type ComposerTrigger } from "../../composer-logic";
 import type { DraftId } from "../../composerDraftStore";
 import { basenameOfPath } from "../../pierre-icons";
 import {
@@ -72,6 +72,8 @@ const CLEAR_COMMAND_DESCRIPTION = msg("Start a fresh session; earlier messages s
 const WRAPPED_COMMAND_DESCRIPTION = msg("Open your T3 Code Wrapped 2026");
 const EMPTY_PULL_REQUEST_LIST_TARGETS: ReadonlyArray<EnvironmentQueryTarget<PullRequestListInput>> =
   [];
+
+export type MentionFilter = "all" | "bot" | "thread" | "path" | "model";
 
 /** Builds the @, /, $ and # suggestion lists, running the searches each trigger needs. */
 export function useComposerMenuItems({
@@ -129,8 +131,28 @@ export function useComposerMenuItems({
   // Thread mentions rank by recency as of when the composer mounted.
   const [now] = useState(() => Date.now());
   const composerTriggerKind = composerTrigger?.kind ?? null;
-  const pathTriggerQuery =
-    composerTrigger?.kind === "path" ? composerSearchQuery(composerTrigger) : "";
+  const pathTrigger = composerTrigger?.kind === "path" ? composerTrigger : null;
+  const pathTriggerQuery = composerMentionQuery(
+    pathTrigger === null ? "" : composerSearchQuery(pathTrigger),
+  );
+  const shortcut = pathTrigger?.query.startsWith("/")
+    ? "path"
+    : questionAttachmentTarget === null && pathTriggerQuery.toLowerCase() === "bot"
+      ? "bot"
+      : "all";
+  const mentionKey = pathTrigger
+    ? JSON.stringify([
+        environmentId,
+        activeThreadId,
+        questionAttachmentTarget,
+        pathTrigger.rangeStart,
+      ])
+    : null;
+  const [selection, setSelection] = useState<{ key: string; filter: MentionFilter } | null>(null);
+  if (selection && selection.key !== mentionKey) setSelection(null);
+  const filter = selection?.filter ?? shortcut;
+  const searchThreads = !!pathTrigger && (filter === "all" || filter === "thread");
+  const searchFiles = !!pathTrigger && (filter === "all" || filter === "path");
   const pullRequestTriggerQuery =
     composerTrigger?.kind === "pull-request" ? composerTrigger.query : "";
   const pullRequestTextQuery =
@@ -142,13 +164,12 @@ export function useComposerMenuItems({
   const debouncedPullRequestTextQuery = useDebouncedValue(pullRequestTextQuery, 180);
   const settledPullRequestTextQuery =
     pullRequestTextQuery === debouncedPullRequestTextQuery ? pullRequestTextQuery : null;
-  const isPathTrigger = composerTriggerKind === "path";
-  const environmentThreadShells = useVisibleThreadShells(isPathTrigger);
+  const environmentThreadShells = useVisibleThreadShells(searchThreads);
   const projects = useProjects();
   // Mounts older settled threads matching the mention, here and on linked machines, which shells
   // may leave out.
   const { isPending: isThreadSearchPending } = useThreadSearch(
-    isPathTrigger ? [environmentId, ...linkedEnvironments.keys()] : [],
+    searchThreads ? [environmentId, ...linkedEnvironments.keys()] : [],
     pathTriggerQuery,
     { titlesOnly: true },
   );
@@ -159,8 +180,8 @@ export function useComposerMenuItems({
   const workspaceEntries = useComposerPathSearch(
     {
       environmentId,
-      cwd: isPathTrigger ? gitCwd : null,
-      query: isPathTrigger ? pathTriggerQuery : null,
+      cwd: searchFiles ? gitCwd : null,
+      query: searchFiles ? pathTriggerQuery : null,
     },
     messages,
   );
@@ -231,63 +252,67 @@ export function useComposerMenuItems({
   const results = ((): ComposerCommandItem[] => {
     if (!composerTrigger) return [];
     if (composerTrigger.kind === "path") {
+      const query = pathTriggerQuery;
       const bots =
-        questionAttachmentTarget === null
-          ? botMentions(composerTrigger.query, readBotPreferences(environmentId))
+        questionAttachmentTarget === null && (filter === "all" || filter === "bot")
+          ? botMentions(query, readBotPreferences(environmentId))
           : [];
-      const preferBot = composerTrigger.query.length >= 3 && bots.length > 0;
+      const threads = searchThreads
+        ? matchComposerThreadItems(
+            {
+              shells: environmentThreadShells,
+              environmentId,
+              linkedEnvironments,
+              excludeThreadId: activeThreadId,
+              query,
+              now,
+              threadOpens,
+              recentLimit: filter === "all" ? 3 : 5,
+            },
+            messages,
+          )
+        : [];
+      const files = searchFiles
+        ? workspaceEntries.entries.map((entry) => ({
+            id: `path:${entry.kind}:${entry.path}`,
+            type: "path" as const,
+            path: projectPanelPath(entry.path),
+            pathKind: entry.kind,
+            searchTarget: workspaceEntries.searchedTarget,
+            label: basenameOfPath(entry.path).normalize("NFC"),
+            description: entry.path
+              .slice(0, Math.max(0, entry.path.lastIndexOf("/")))
+              .normalize("NFC"),
+          }))
+        : [];
+      const models =
+        filter === "all" || filter === "model"
+          ? matchComposerModelItems({
+              ...modelMentions,
+              query,
+              browse: filter === "model",
+            })
+          : [];
+      const preferBot = !query || query.length >= 3;
       return [
         ...(preferBot ? bots : []),
-        ...matchComposerThreadItems(
-          {
-            shells: environmentThreadShells,
-            environmentId,
-            linkedEnvironments,
-            excludeThreadId: activeThreadId,
-            query: pathTriggerQuery,
-            now,
-            threadOpens,
-          },
-          messages,
-        ),
+        ...threads,
         ...(preferBot ? [] : bots),
-        // An answer to an agent's question carries thread links, not machines.
-        ...(questionAttachmentTarget === null && offersMachines
+        ...(filter === "all" && questionAttachmentTarget === null && offersMachines
           ? matchComposerEnvironmentItems(
-              {
-                environments: mentionableEnvironments,
-                linkedEnvironments,
-                environmentId,
-                query: pathTriggerQuery,
-              },
+              { environments: mentionableEnvironments, linkedEnvironments, environmentId, query },
               messages,
             )
           : []),
-        ...matchComposerModelItems({
-          instanceEntries: modelMentions.instanceEntries,
-          modelOptionsByInstance: modelMentions.modelOptionsByInstance,
-          query: pathTriggerQuery,
-        }),
-        ...matchComposerProjectItems({
-          projects,
-          environmentId,
-          query: pathTriggerQuery,
-        }).map((item) => ({
-          ...item,
-          pathKind: "directory" as const,
-          searchTarget: { environmentId, cwd: gitCwd, query: pathTriggerQuery.trim() },
-        })),
-        ...workspaceEntries.entries.map((entry) => ({
-          id: `path:${entry.kind}:${entry.path}`,
-          type: "path" as const,
-          path: projectPanelPath(entry.path),
-          pathKind: entry.kind,
-          searchTarget: workspaceEntries.searchedTarget,
-          label: basenameOfPath(entry.path).normalize("NFC"),
-          description: entry.path
-            .slice(0, Math.max(0, entry.path.lastIndexOf("/")))
-            .normalize("NFC"),
-        })),
+        ...models,
+        ...(filter === "all"
+          ? matchComposerProjectItems({ projects, environmentId, query }).map((item) => ({
+              ...item,
+              pathKind: "directory" as const,
+              searchTarget: { environmentId, cwd: gitCwd, query },
+            }))
+          : []),
+        ...files,
       ];
     }
     if (composerTrigger.kind === "slash-command") {
@@ -484,13 +509,37 @@ export function useComposerMenuItems({
     }
     return [];
   })();
-  const { items, trigger: settledTrigger } = settleComposerSearch({
-    trigger: composerTrigger,
+  // The names searched have no `@/` slash, so the search settles without it.
+  const slashed = pathTrigger?.query.startsWith("/") === true;
+  const searchedTrigger =
+    pathTrigger !== null && slashed
+      ? {
+          ...pathTrigger,
+          query: pathTrigger.query.slice(1),
+          ...(pathTrigger.searchQuery === undefined
+            ? {}
+            : { searchQuery: pathTrigger.searchQuery.replace(/^\//u, "") }),
+        }
+      : composerTrigger;
+  const { items, trigger: settledSearch } = settleComposerSearch({
+    trigger: searchedTrigger,
     results,
     isPending: workspaceEntries.isPending || isThreadSearchPending,
   });
+  const settledTrigger =
+    settledSearch === searchedTrigger
+      ? composerTrigger
+      : settledSearch === null || !slashed
+        ? settledSearch
+        : {
+            ...settledSearch,
+            query: `/${settledSearch.query}`,
+            ...(settledSearch.searchQuery === undefined
+              ? {}
+              : { searchQuery: `/${settledSearch.searchQuery}` }),
+          };
   const isLoading =
-    (composerTriggerKind === "path" && workspaceEntries.isPending) ||
+    (searchFiles && workspaceEntries.isPending) ||
     ((composerTriggerKind === "skill" || composerTriggerKind === "slash-command") &&
       workspaceSkillsScanning) ||
     (composerTriggerKind === "pull-request" &&
@@ -519,9 +568,20 @@ export function useComposerMenuItems({
         : gt`No pull requests found in this repository.`;
     }
     return composerTriggerKind === "path"
-      ? gt`No matching files or folders.`
+      ? filter === "path"
+        ? gt`No matching files or folders.`
+        : gt`No matches.`
       : gt`No matching command.`;
   })();
 
-  return { items, settledTrigger, isLoading, emptyState };
+  const mentions =
+    mentionKey === null
+      ? null
+      : {
+          filter,
+          recent: !pathTriggerQuery,
+          allowBots: questionAttachmentTarget === null,
+          select: (next: MentionFilter) => setSelection({ key: mentionKey, filter: next }),
+        };
+  return { items, settledTrigger, isLoading, emptyState, mentions };
 }

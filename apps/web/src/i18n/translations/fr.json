@@ -4542,7 +4542,6 @@
   "8af18b4dc099e213": ["Langage du code : ", ["language"]],
   "62e73a0258ffec13": "Rechercher un langage",
   "71d8b593668d2106": "Aucun langage correspondant.",
-  "f7801b67d901b54d": "Fichiers et dossiers",
   "a1959ad320a84f28": "Commandes",
   "3625049ca3119da9": "Skills",
   "8f8e68974908693e": "App",
@@ -13242,5 +13241,11 @@
   "4b2c8969f0979a61": "Terminé aujourd’hui",
   "a3435d5c197c7985": "Aucune activité pour le moment.",
   "5bd9356be195ce20": "Tâches en lecture seule",
-  "6d2537bcb225589c": "Conversations"
+  "6d2537bcb225589c": "Conversations",
+  "f7ac5250636f5042": "Mentions",
+  "cc61c0e08d01bcfe": "Tout",
+  "03027d58fe8e299a": "Bots",
+  "36be6b789a530a3d": "Aucun résultat.",
+  "ca4c9a2f87404e30": "Machines",
+  "4f46e7ff1e98cfd0": "Fils récents"
 }

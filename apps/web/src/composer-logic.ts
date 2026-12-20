@@ -44,6 +44,10 @@ export function isComposerMenuShown(trigger: ComposerTrigger | null, itemCount: 
   );
 }
 
+export function composerMentionQuery(query: string) {
+  return query.replace(/^\//u, "").trim();
+}
+
 export function isPathSuggestionCurrent(
   searchTarget: ComposerPathSearchTarget,
   trigger: ComposerTrigger | null,
@@ -55,7 +59,7 @@ export function isPathSuggestionCurrent(
     searchTarget.environmentId === environmentId &&
     searchTarget.cwd === cwd &&
     // Past a space the menu only offers names that contain the query, whichever search found them.
-    (searchTarget.query === trigger.query.trim() || /\s/u.test(trigger.query))
+    (searchTarget.query === composerMentionQuery(trigger.query) || /\s/u.test(trigger.query))
   );
 }
 

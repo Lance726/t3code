@@ -1587,6 +1587,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const {
     items: composerMenuItems,
     settledTrigger: settledComposerTrigger,
+    mentions,
     isLoading: isComposerMenuLoading,
     emptyState: composerMenuEmptyState,
   } = useComposerMenuItems({
@@ -1626,7 +1627,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   });
   const composerMenuOpen = isComposerMenuShown(composerTrigger, composerMenuItems.length);
   const composerMenuSearchKey = composerTrigger
-    ? `${composerSuggestionListId}:${composerTrigger.kind}:${composerTrigger.query.trim().toLowerCase()}`
+    ? `${composerSuggestionListId}:${mentions?.filter ?? composerTrigger.kind}:${composerTrigger.query.trim().toLowerCase()}`
     : null;
   const activeComposerMenuItemId = resolveComposerMenuActiveItemId({
     items: composerMenuItems,
@@ -5355,6 +5356,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   listId={composerSuggestionListId}
                   composerFormRef={composerFormRef}
                   items={composerMenuItems}
+                  mentions={mentions}
                   resolvedTheme={resolvedTheme}
                   isLoading={isComposerMenuLoading}
                   triggerKind={composerTriggerKind}

@@ -4269,7 +4269,6 @@
   "8af18b4dc099e213": ["Kodspråk: ", ["language"]],
   "62e73a0258ffec13": "Sök språk",
   "71d8b593668d2106": "Inga matchande språk.",
-  "f7801b67d901b54d": "Filer och mappar",
   "a1959ad320a84f28": "Kommandon",
   "3625049ca3119da9": "Färdigheter",
   "8f8e68974908693e": "App",
@@ -12923,5 +12922,11 @@
   "4b2c8969f0979a61": "Klart idag",
   "a3435d5c197c7985": "Ingen aktivitet ännu.",
   "5bd9356be195ce20": "Skrivskyddade uppgifter",
-  "6d2537bcb225589c": "Konversationer"
+  "6d2537bcb225589c": "Konversationer",
+  "f7ac5250636f5042": "Omnämnanden",
+  "cc61c0e08d01bcfe": "Alla",
+  "03027d58fe8e299a": "Bottar",
+  "36be6b789a530a3d": "Inga träffar.",
+  "ca4c9a2f87404e30": "Datorer",
+  "4f46e7ff1e98cfd0": "Senaste trådar"
 }
