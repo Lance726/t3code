@@ -1,4 +1,4 @@
-import type { ThreadPullRequestLink } from "@t3tools/contracts";
+import { PullRequestCheckStatus, type ThreadPullRequestLink } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
 import { useSyncExternalStore } from "react";
@@ -18,6 +18,7 @@ const badge = Schema.Struct({
     Schema.String,
     Schema.Struct({
       ci: Schema.optionalKey(Schema.String),
+      running: Schema.optionalKey(Schema.Boolean),
       review: Schema.optionalKey(Schema.String),
       draft: Schema.optionalKey(Schema.Boolean),
       approvalPending: Schema.optionalKey(Schema.Boolean),
@@ -25,6 +26,13 @@ const badge = Schema.Struct({
       unresolved: Schema.optionalKey(Schema.Int),
       moreThreads: Schema.optionalKey(Schema.Boolean),
       checksIncomplete: Schema.optionalKey(Schema.Boolean),
+      shared: Schema.optionalKey(
+        Schema.Struct({
+          head: Schema.String,
+          observedAt: Schema.Int,
+          statuses: Schema.Record(Schema.String, PullRequestCheckStatus),
+        }),
+      ),
     }),
   ),
 });
@@ -55,6 +63,19 @@ export function applyBadgeFrame(previous: Badges, payload: string) {
   for (const key of frame.removed) delete next[key];
   return { next, keys: new Set([...Object.keys(frame.changed), ...frame.removed]) };
 }
+type CheckState = Badge["checks"][string];
+const byPullRequest = new Map<string, CheckState>();
+
+export function useCheckState(key: string | null) {
+  return useSyncExternalStore(subscribe, () => (key ? byPullRequest.get(key) : undefined));
+}
+
+function clearCheckStates() {
+  if (!byPullRequest.size) return;
+  byPullRequest.clear();
+  for (const [notify, key] of listeners) if (!key) notify();
+}
+
 let socket: WebSocket | undefined;
 let retry: number | undefined;
 let delay = 1000;
@@ -73,6 +94,7 @@ function start() {
     client.onclose = () => {
       if (socket === client) {
         socket = undefined;
+        clearCheckStates();
         reconnect();
       }
     };
@@ -85,6 +107,13 @@ function start() {
           parents = Object.entries(next).flatMap(([child, row]) =>
             row.parent ? [{ child, parent: row.parent }] : [],
           );
+        }
+        byPullRequest.clear();
+        for (const [thread, row] of Object.entries(next)) {
+          const prefix = thread.slice(0, thread.indexOf(":") + 1);
+          for (const [pr, state] of Object.entries(row.checks)) {
+            if (state.shared) byPullRequest.set(prefix + pr, state);
+          }
         }
         data = next;
         for (const [notify, key] of listeners) if (!keys || !key || keys.has(key)) notify();
@@ -104,6 +133,7 @@ function subscribe(notify: () => void, key?: string) {
       window.clearTimeout(retry);
       socket?.close();
       socket = undefined;
+      clearCheckStates();
     }
   };
 }

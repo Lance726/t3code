@@ -1,3 +1,4 @@
+import { matchSharedChecks, sharedCheckKey, presentChecks } from "./sharedChecks";
 import { Tag, CheckBadges, applyBadgeFrame } from "./SidebarBadges";
 import "~/index.css";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
@@ -571,4 +572,55 @@ it("shares saved bots with @, keeps edits local, and restores preset prompts", a
   await button("Close").click();
   await expect.element(button("Run QuickReview")).toBeVisible();
   expect(open).toHaveBeenCalledTimes(1);
+});
+
+it("shares only matching GitHub checks and retains native metadata and approval semantics", () => {
+  const check = {
+    name: "build",
+    status: "pending" as const,
+    url: "https://github.com/org/repo/actions/runs/1",
+    description: null,
+    required: true,
+  };
+  const gate = { ...check, name: "app-center/human-approval", url: null };
+  const detail = {
+    state: "open" as const,
+    url: "https://github.com/Org/Repo/pull/42",
+    headSha: "current",
+    checks: [check, gate],
+    observedAt: 10,
+  };
+  const key = sharedCheckKey("dev", detail);
+  expect(key).toBe("dev:org/repo#42");
+  expect(sharedCheckKey("other", detail)).not.toBe(key);
+  expect(
+    sharedCheckKey("dev", { ...detail, url: "https://other.example/org/repo/pull/42" }),
+  ).toBeNull();
+  const shared = {
+    head: "current",
+    observedAt: 11,
+    statuses: { "app-center/human-approval": "pending", build: "success" },
+  };
+  const { next } = applyBadgeFrame(
+    {},
+    JSON.stringify({ badges: { "dev:t": { labels: [], checks: { "org/repo#42": { shared } } } } }),
+  );
+  const status = next["dev:t"]!.checks["org/repo#42"];
+  const result = matchSharedChecks(detail, status);
+  expect(result?.checks).toEqual([{ ...check, status: "success" }, gate]);
+  expect(presentChecks(result!.checks)[1]?.status).toBe("action-required");
+  expect(result!.checks[1]?.status).toBe("pending");
+  expect(matchSharedChecks(detail, undefined)).toBeNull();
+  expect(matchSharedChecks(detail, { ...status, checksIncomplete: true })).toBeNull();
+  for (const patch of [
+    { headSha: "new" },
+    { observedAt: 12 },
+    { state: "closed" as const },
+    { workflowApprovalsRequired: 1 },
+    { checks: [check, check] },
+    { checks: [check] },
+    { checks: [check, { ...gate, placeholder: true }] },
+  ]) {
+    expect(matchSharedChecks({ ...detail, ...patch }, status)).toBeNull();
+  }
 });
