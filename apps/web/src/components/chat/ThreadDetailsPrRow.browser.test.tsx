@@ -17,6 +17,9 @@ import "~/index.css";
 const state = vi.hoisted(() => ({
   title: "Test PR",
   issuesSupported: false,
+  checksSupported: false,
+  checkRefresh: vi.fn(),
+  snapshot: vi.fn(),
   isDraft: false,
   headSha: "shown-head",
   status: "success" as PullRequestCheck["status"],
@@ -33,6 +36,14 @@ const state = vi.hoisted(() => ({
   projectMergeMethods: {} as Record<string, "merge" | "squash" | "rebase">,
 }));
 
+vi.mock(import("~/lite/SidebarBadges"), async (original) => ({
+  ...(await original()),
+  useCheckState: state.snapshot,
+}));
+vi.mock(import("~/hooks/usePullRequestChecksRefresh"), () => ({
+  usePullRequestChecksRefresh: state.checkRefresh,
+}));
+
 vi.mock(import("~/state/use-atom-command"), () => ({
   useAtomCommand: (() => state.perform) as never,
 }));
@@ -44,7 +55,15 @@ vi.mock(import("~/state/entities"), async (importOriginal) => ({
     new Map([
       [
         EnvironmentId.make("environment"),
-        { environment: { capabilities: { pullRequests: true, issues: state.issuesSupported } } },
+        {
+          environment: {
+            capabilities: {
+              pullRequests: true,
+              issues: state.issuesSupported,
+              pullRequestChecks: state.checksSupported,
+            },
+          },
+        },
       ],
     ])) as never,
   useProjects: (() => state.projects) as never,
@@ -344,4 +363,47 @@ it("lays a right-to-left title out right to left in the row's card, so a long on
   const box = element.getBoundingClientRect();
   expect(word.left).toBeGreaterThanOrEqual(box.left - 0.5);
   expect(word.right).toBeLessThanOrEqual(box.right + 0.5);
+});
+
+it("stops the row's native checks timer only while the matching Lite snapshot is fresh", async () => {
+  await using screen = await setup();
+  using cleanup = new DisposableStack();
+  cleanup.defer(() => {
+    state.checksSupported = false;
+    state.snapshot.mockReset();
+  });
+  const now = 1_800_000_000_000;
+  using _now = vi.spyOn(Date, "now").mockReturnValue(now);
+  state.checksSupported = true;
+  const view = () =>
+    screen.rerender(
+      <ThreadDetailsPrRow
+        environmentId={threadRef.environmentId}
+        pr={null}
+        number={1}
+        status={null}
+        project={repositoryProject}
+        label="Test PR"
+        onOpen={vi.fn()}
+      />,
+    );
+  const shared = {
+    head: state.headSha,
+    observedAt: now,
+    statuses: { ["CI-" + state.status]: "pending" },
+  };
+  state.snapshot.mockReturnValue({ ci: "pending", shared });
+  await view();
+  expect(state.snapshot).toHaveBeenCalledWith("environment:owner/repo#1");
+  expect(state.checkRefresh).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }));
+  await expect.element(page.getByText("1 of 1 running")).toBeVisible();
+  for (const unavailable of [
+    { shared: { ...shared, head: "other" } },
+    { shared: { ...shared, observedAt: 1 } },
+    undefined,
+  ]) {
+    state.snapshot.mockReturnValue(unavailable);
+    await view();
+    expect(state.checkRefresh).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true }));
+  }
 });

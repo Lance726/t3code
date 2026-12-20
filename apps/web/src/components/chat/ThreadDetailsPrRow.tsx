@@ -1,3 +1,5 @@
+import { pullRequestPanelReference, pullRequestRefKey } from "../pullRequest/usePullRequestDetail";
+import { useSharedChecks, presentChecks } from "~/lite/sharedChecks";
 import { resolvePullRequestDetailChecks } from "@t3tools/client-runtime/pull-request-checks";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../pullRequest/changeRequestTerm";
@@ -123,7 +125,7 @@ export function ThreadDetailsPrRow({
   const reference: PullRequestRef | null =
     supportsPullRequests && project !== null
       ? linkedReference
-        ? { ...linkedReference, projectId: project.id as ProjectId }
+        ? pullRequestPanelReference({ ...linkedReference, projectId: project.id as ProjectId })
         : repository !== null
           ? { projectId: project.id as ProjectId, repository, number }
           : null
@@ -140,32 +142,40 @@ export function ThreadDetailsPrRow({
   const detailQuery = useEnvironmentQueryRefresh(detailAtom);
   const supportsChecks =
     serverConfigs.get(environmentId)?.environment.capabilities.pullRequestChecks === true;
+  const shared = useSharedChecks(
+    environmentId,
+    supportsChecks && !reference?.expectedAccountId ? detailData : null,
+  );
   const checksAtom =
-    supportsChecks && reference !== null && detailData !== null
+    !shared && supportsChecks && reference !== null && detailData !== null
       ? pullRequestEnvironment.checks({ environmentId, input: reference })
       : null;
   const checksData = useEnvironmentQuerySelector(checksAtom, selectEnvironmentQueryData);
   const checksSettledEmpty = useEnvironmentQuerySelector(checksAtom, isSettledWithoutChecks);
   const checksQuery = useEnvironmentQueryRefresh(checksAtom);
   const checksAreNewer = useEnvironmentQueryIsNewer(checksAtom, detailAtom);
-  const detail = resolvePullRequestDetailChecks(detailData, checksData, checksAreNewer);
+  const detail = resolvePullRequestDetailChecks(
+    detailData,
+    shared ?? checksData,
+    shared !== null || checksAreNewer,
+  );
   const terminology = sourceControlClients.get(
     detail?.provider ?? project?.repositoryIdentity?.provider,
   ).changeRequest;
   const term = changeRequestTermKind(terminology);
   const open = reference !== null && (detail?.state ?? pr?.state) === "open";
-  const refreshKey = `${environmentId}:${project?.id}:${reference?.host}:${reference?.repository}:${number}`;
+  const refreshKey = reference && `${environmentId}:${pullRequestRefKey(reference)}`;
   useLiveRefresh(
     () => {
       if (!detailQuery.isPending()) detailQuery.refresh();
     },
-    { enabled: open, key: `workspace-pr:${refreshKey}`, intervalMs: 10 * 60_000 },
+    { enabled: open, key: `pull-request:${refreshKey}`, intervalMs: 10 * 60_000 },
   );
   usePullRequestChecksRefresh({
     refresh: () => {
       if (!checksQuery.isPending() && !detailQuery.isPending()) checksQuery.refresh();
     },
-    enabled: open && supportsChecks && !checksSettledEmpty,
+    enabled: !shared && open && supportsChecks && !checksSettledEmpty,
     key: `workspace-pr-checks:${refreshKey}`,
     checks: detail?.checks ?? [],
   });
@@ -178,7 +188,8 @@ export function ThreadDetailsPrRow({
     headSha: armedMergeHead ?? detail?.headSha,
     terminology,
     onSuccess: () => {
-      checksQuery.refresh();
+      if (shared) detailQuery.refresh();
+      else checksQuery.refresh();
       onActed?.();
     },
     // A refused merge usually means the row is stale, so show what the host has now.
@@ -200,7 +211,8 @@ export function ThreadDetailsPrRow({
     setConfirmingMerge(false);
   }
   const conflicting = isPullRequestConflicting(detail);
-  const checksState = detail === null ? "none" : classifyPullRequestChecks(detail.checks);
+  const displayChecks = presentChecks(detail?.checks ?? []);
+  const checksState = classifyPullRequestChecks(displayChecks);
   const checksRollup = detail === null ? null : pullRequestChecksState(detail.checks);
   const selectedMergeMethod = resolvePullRequestMergeMethod(
     allowedPullRequestMergeMethods(detail),
@@ -382,7 +394,7 @@ export function ThreadDetailsPrRow({
                       }
                     />
                     <div className="min-w-0 truncate text-foreground/75">
-                      {describePullRequestChecks(detail.checks, m)}
+                      {describePullRequestChecks(displayChecks, m)}
                     </div>
                   </div>
                 ) : null}
@@ -593,7 +605,7 @@ export function ThreadDetailsPrRow({
             {showChecks && checksRollup !== null ? (
               <PullRequestChecksPopover
                 checksState={checksRollup}
-                checks={detail.checks}
+                checks={displayChecks}
                 variant="summary"
                 render={<ThreadDetailsControl part="checks" />}
               />

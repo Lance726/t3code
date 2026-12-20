@@ -1,3 +1,4 @@
+import { useSharedChecks } from "~/lite/sharedChecks";
 import { useAtomValue } from "@effect/atom-react";
 import { resolvePullRequestDetailChecks } from "@t3tools/client-runtime/pull-request-checks";
 import { pullRequestPendingEditsFor } from "@t3tools/client-runtime/state/pull-requests";
@@ -92,25 +93,30 @@ export function usePullRequestDetail(
   const serverConfigs = useServerConfigs();
   const supportsChecks =
     serverConfigs.get(environmentId)?.environment.capabilities.pullRequestChecks === true;
+  const shared = useSharedChecks(
+    environmentId,
+    supportsChecks && !reference.expectedAccountId ? detailQuery.data : null,
+  );
   const checksQuery = useEnvironmentQuery(
-    supportsChecks && detailQuery.data !== null
+    !shared && supportsChecks && detailQuery.data !== null
       ? pullRequestEnvironment.checks({ environmentId, input: reference })
       : null,
   );
   const liveDetail = resolvePullRequestDetailChecks(
     detailQuery.data,
-    checksQuery.data,
-    checksQuery.dataUpdatedAt >= detailQuery.dataUpdatedAt,
+    shared ?? checksQuery.data,
+    shared !== null || checksQuery.dataUpdatedAt >= detailQuery.dataUpdatedAt,
   );
   usePullRequestChecksRefresh({
     refresh: () => {
       if (!checksQuery.isPending && !detailQuery.isPending) checksQuery.refresh();
     },
     enabled:
+      !shared &&
       liveDetail?.state === "open" &&
       supportsChecks &&
       !(checksQuery.isSuccess && checksQuery.data === null),
-    key: `workspace-pr-checks:${environmentId}:${reference.projectId}:${reference.host}:${reference.repository}:${reference.number}`,
+    key: `workspace-pr-checks:${scopeKey}`,
     checks: liveDetail?.checks ?? [],
   });
   const [cachedDetail, setCachedDetail] = useState(() =>
