@@ -30,6 +30,11 @@ import type { ProjectIconColor, ScopedProjectRef, ThreadGroup } from "@t3tools/c
 import { T, useGT, useMessages } from "gt-react";
 import {
   AlarmClockOffIcon,
+  BriefcaseBusinessIcon,
+  FolderIcon,
+  LayersIcon,
+  LayoutGridIcon,
+  ServerIcon,
   ClockIcon,
   ChevronDownIcon,
   CircleCheckIcon,
@@ -254,6 +259,27 @@ export function useSidebarOutlines(input: {
   };
 }
 
+function GroupHeadingIcon({ group }: { group: ThreadGroup }) {
+  if (group.icon) return <ThreadGroupIcon icon={group.icon} className="size-4 shrink-0" />;
+  const props = {
+    "aria-hidden": true,
+    className: "size-[15px] shrink-0 text-secondary-label",
+    strokeWidth: 1.65,
+  };
+  switch (group.name.trim().toLowerCase()) {
+    case "workspace":
+      return <LayoutGridIcon {...props} />;
+    case "agent platform":
+      return <LayersIcon {...props} />;
+    case "infra":
+      return <ServerIcon {...props} />;
+    case "meerkat":
+      return <BriefcaseBusinessIcon {...props} />;
+    default:
+      return <FolderIcon {...props} />;
+  }
+}
+
 export function SidebarThreadGroup(props: {
   outline: Outline;
   branches?: ReadonlyMap<string, readonly Child[]>;
@@ -409,7 +435,7 @@ export function SidebarThreadGroup(props: {
         onClick={props.onToggle}
         className={cn(
           // The count ends where the rows' status icons end. A touch screen shows the menu button beside it.
-          "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md ps-1.5 pe-2.5 any-pointer-coarse:pe-9 text-left text-sm font-medium outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+          "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1.25 rounded-md ps-0.75 pe-2.5 any-pointer-coarse:pe-9 text-left text-sm font-medium outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
           active
             ? "text-sidebar-foreground"
             : "text-sidebar-foreground/75 hover:text-sidebar-foreground",
@@ -421,7 +447,7 @@ export function SidebarThreadGroup(props: {
             collapsed && "-rotate-90",
           )}
         />
-        {group.icon ? <ThreadGroupIcon icon={group.icon} className="size-4 shrink-0" /> : null}
+        <GroupHeadingIcon group={group} />
         <SharedTooltipTrigger
           render={
             <span

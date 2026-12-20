@@ -1635,7 +1635,7 @@ it("shows a side chat once under its parent and filters across groups", async ()
   const other = makeThreadFixture({
     ...shared,
     id: ThreadId.make("other"),
-    group: { id: "another", name: "Platform" },
+    group: { id: "another", name: "Platform", icon: { kind: "emoji", emoji: "⭐" } },
     title: "Permissions",
     hasPendingUserInput: true,
   });
@@ -1707,6 +1707,10 @@ it("shows a side chat once under its parent and filters across groups", async ()
   await toggle.click();
   await expect.element(review).not.toBeInTheDocument();
   const heading = screen.getByRole("button", { name: /^Workspace/ });
+  expect(heading.element().querySelector(".lucide-layout-grid")).toBeVisible();
+  const customHeading = screen.getByText("Platform").element().closest("button")!;
+  expect(customHeading.textContent).toContain("⭐");
+  expect(customHeading.querySelector(".lucide-folder")).toBeNull();
   await heading.click();
   await expect.element(heading).toHaveAttribute("aria-expanded", "false");
   expect(heading.element().textContent).toMatch(/Working[ ]*1/);
