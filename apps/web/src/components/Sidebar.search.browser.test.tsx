@@ -172,3 +172,15 @@ it("widens the header icon buttons' touch targets without covering each other", 
   const edge = projects.getBoundingClientRect();
   expect(hit(edge.right - 2, edge.top + edge.height / 2)).toBe(projects);
 });
+
+it("opens Today from the sidebar without replacing the conversation in history", async () => {
+  const { app, router } = await openSearchApp();
+  await using _app = app;
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await expect.element(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+  expect(router.state.location.pathname).toBe("/today");
+  router.history.back();
+  await vi.waitFor(() =>
+    expect(router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${second.id}`),
+  );
+});

@@ -334,8 +334,8 @@ type FocusReason =
   | "unread"
   | "ci"
   | "review";
-type FocusEntry = { thread: Thread; reason: FocusReason };
-type Groups = Record<FocusFilter, FocusEntry[]>;
+type FocusEntry = { thread: Thread; reason: FocusReason | "completed"; completedAt?: string };
+type Groups = Record<FocusFilter | "completed", FocusEntry[]>;
 
 function reviewSignal(thread: Thread, checks: Badges[string]["checks"] | undefined) {
   if (!checks || thread.pullRequests.length === 0) return null;
@@ -374,12 +374,27 @@ export function groupActivity(
   { threads, snoozed, settled }: Scope,
   badges: Badges,
   visits: Visits,
+  today?: Date,
 ) {
-  const groups: Groups = { attention: [], running: [], unread: [], waiting: [] };
+  const groups: Groups = { attention: [], running: [], unread: [], waiting: [], completed: [] };
+  const localDay = today?.toDateString();
   for (const [key, thread] of threads) {
     if (snoozed?.has(key) || settled?.has(key) || thread.settledOverride === "settled") continue;
     const focus = focusOf(thread, badges[key], visits);
     if (focus) groups[focus.filter].push({ thread, reason: focus.reason });
+    else if (
+      localDay &&
+      thread.latestRun?.status === "completed" &&
+      thread.latestRun.completedAt &&
+      !thread.source?.latestRunQuiet &&
+      new Date(thread.latestRun.completedAt).toDateString() === localDay
+    ) {
+      groups.completed.push({
+        thread,
+        reason: "completed",
+        completedAt: thread.latestRun.completedAt,
+      });
+    }
   }
   return groups;
 }
@@ -407,33 +422,38 @@ export function ActivityFilters(
   );
 }
 
-type InboxProps = Navigation & Scope & { filter?: FocusFilter | "all" };
+type InboxProps = Navigation & Scope & { filter?: FocusFilter | "all"; today?: Date };
 export function ActivityList(props: InboxProps) {
   const badges = useActivityBadges();
   return <ActivityInbox {...props} badges={badges} />;
 }
 
 export function ActivityInbox(props: InboxProps & { badges: Badges }) {
-  const { active, onOpen, badges, filter = "all" } = props;
+  const { active, onOpen, badges, today, filter = "all" } = props;
   const gt = useGT();
   const visits = useUiStateStore((s) => s.threadLastVisitedAtById);
-  const groups = groupActivity(props, badges, visits);
+  const groups = groupActivity(props, badges, visits, today);
   const sections = [
     { title: gt`Needs attention`, rows: groups.attention },
     { title: gt`Running`, rows: groups.running },
     { title: gt`Unread results`, rows: groups.unread },
     { title: gt`Waiting on others`, rows: groups.waiting },
+    { title: gt`Completed today`, rows: groups.completed },
   ].filter(({ rows }) => rows.length && (filter === "all" || rows === groups[filter]));
-  const action = filter === "all" || filter === "attention" ? groups.attention : [];
+  const action = !today && (filter === "all" || filter === "attention") ? groups.attention : [];
   if (!sections.length)
     return (
-      <div className="p-3 text-center text-xs text-secondary-label">{gt`No threads found`}</div>
+      <div className="p-3 text-center text-xs text-secondary-label">
+        {today ? gt`No activity yet.` : gt`No threads found`}
+      </div>
     );
   const priority = (entry: FocusEntry) =>
     entry.reason === "direct" || entry.reason === "failed" ? 0 : entry.reason === "follow" ? 2 : 1;
   for (const { rows } of sections) {
-    rows.sort(
-      (a, b) => priority(a) - priority(b) || b.thread.updatedAt.localeCompare(a.thread.updatedAt),
+    rows.sort((a, b) =>
+      a.completedAt && b.completedAt
+        ? Date.parse(b.completedAt) - Date.parse(a.completedAt)
+        : priority(a) - priority(b) || b.thread.updatedAt.localeCompare(a.thread.updatedAt),
     );
   }
   const next = () => {
@@ -480,7 +500,7 @@ export function ActivityInbox(props: InboxProps & { badges: Badges }) {
                 </Button>
               )}
             </div>
-            {rows.map(({ thread, reason }) => {
+            {rows.map(({ thread, reason, completedAt }) => {
               const key = keyOf(thread);
               const checks = badges[key]?.checks;
               const { topStatus } = resolveSidebarThreadStatus(
@@ -518,7 +538,7 @@ export function ActivityInbox(props: InboxProps & { badges: Badges }) {
                         data-tone={
                           failure
                             ? "failed"
-                            : rows === action
+                            : rows === groups.attention
                               ? "attention"
                               : reason === "review" || reason === "ci"
                                 ? "waiting"
@@ -540,17 +560,21 @@ export function ActivityInbox(props: InboxProps & { badges: Badges }) {
                           <CircleAlertIcon />
                         ) : reason === "running" ? (
                           <span className="lite-orbit" />
+                        ) : reason === "completed" ? (
+                          <CheckIcon className="text-secondary-label" />
                         ) : (
                           <span className="lite-unread" />
                         )}
                       </span>
-                      <span className="min-w-0 flex-1">
+                      <span data-lite-inbox-copy="" className="min-w-0 flex-1">
                         <span className="flex min-w-0 items-baseline gap-2">
                           <span className="line-clamp-2 min-w-0 flex-1 wrap-anywhere">
                             {thread.title}
                           </span>
                           <span className="shrink-0 text-secondary-label tabular-nums">
-                            <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
+                            <RelativeTimeLabel
+                              timestamp={completedAt ?? resolveThreadActivityTimestamp(thread)}
+                            />
                           </span>
                         </span>
                         <span className="lite-inbox-meta">
