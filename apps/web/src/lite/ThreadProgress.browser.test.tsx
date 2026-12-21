@@ -31,6 +31,15 @@ it("distinguishes awaited work from detached commands while preserving active ru
   );
   await expect.element(screen.getByText("Waiting on a command")).toBeVisible();
   await screen.rerender(
+    <ThreadProgress
+      thread={{
+        ...running,
+        pendingBackgroundTasks: [{ taskId: "monitor", kind: "monitor", awaited: true }],
+      }}
+    />,
+  );
+  await expect.element(screen.getByText("Monitoring")).toBeVisible();
+  await screen.rerender(
     <ThreadProgress thread={{ ...thread, runtime: { ...runtime, status: "queued" } }} />,
   );
   await expect.element(screen.getByText("Queued")).toBeVisible();

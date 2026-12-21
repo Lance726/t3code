@@ -383,6 +383,30 @@ it("renders labels and only shows checks for the right open repository and PR", 
   await expect.element(screen.getByRole("img")).not.toBeInTheDocument();
 });
 
+it("keeps a reviewer on one line in the sidebar and preserves the full review detail", async () => {
+  const review = "待 @review-team review";
+  const checks = { "org/repo#42": { ci: "passing", review } };
+  const prs = [{ repository: "org/repo", number: 42, snapshot: { state: "open" } }];
+  await using screen = await render(
+    <div data-slot="sidebar-inner">
+      <style>{`[data-thread-item] span:not(:has(*)):not([aria-hidden="true"]) {white-space:normal !important; display:-webkit-box !important; -webkit-line-clamp:2; -webkit-box-orient:vertical;}`}</style>
+      <div data-thread-item="" style={{ width: 100 }}>
+        <CheckBadges checks={checks} prs={prs} />
+      </div>
+    </div>,
+  );
+  const badge = screen.getByRole("img", { name: /待 @review-team review/ });
+  await expect.element(badge).toHaveTextContent("@review-team");
+  const handle = screen.getByText("@review-team").element();
+  expect(getComputedStyle(handle).whiteSpace).toBe("nowrap");
+  expect(handle.scrollWidth).toBeGreaterThan(handle.clientWidth);
+  await userEvent.hover(badge);
+  await expect.element(page.getByText(/CI · Done · 待 @review-team review/)).toBeVisible();
+  await userEvent.unhover(badge);
+  await screen.rerender(<CheckBadges inline checks={checks} prs={prs} />);
+  await expect.element(screen.getByText(review)).toBeVisible();
+});
+
 it("prioritizes unresolved reviews, separates approval from CI and respects drafts", async () => {
   const renderCheck = (state: {
     ci: string;

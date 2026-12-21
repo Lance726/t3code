@@ -8,7 +8,7 @@ import {
   UserRoundIcon,
   PencilLineIcon,
 } from "lucide-react";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../components/ui/tooltip";
+import { SharedTooltipTrigger } from "../components/ui/shared-tooltip";
 import { connect } from "./endpoint";
 
 const badge = Schema.Struct({
@@ -244,38 +244,37 @@ export function CheckBadges({
   const primary = statuses.sort((a, b) => a.priority - b.priority)[0];
   if (!primary) return null;
   const { Icon, tone, text } = primary;
+  const displayText =
+    !inline && tone === "review" ? text.replace(/^待 (@\S+) review$/u, "$1") : text;
   const summaries = statuses.map((s) => (statuses.length > 1 ? s.key + " · " : "") + s.details);
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <span
-            className={inline ? "lite-reason" : "lite-check"}
-            data-state={tone}
-            role="img"
-            aria-label={summaries.join("; ")}
-          />
-        }
-      >
-        {!inline && Icon && <Icon aria-hidden />}
-        <span className="truncate">
-          {inline && tone === "failing" ? (
-            gt`CI failed`
-          ) : inline && Icon === MessageSquareTextIcon ? (
-            gt`Unresolved · ${{ count: text }}`
-          ) : tone === "passing" || tone === "failing" || primary.ciProgress ? (
-            <>CI {text}</>
-          ) : (
-            text
-          )}
-        </span>
-      </TooltipTrigger>
-      <TooltipPopup side="right">
-        {summaries.map((summary) => (
-          <div key={summary}>{summary}</div>
-        ))}
-      </TooltipPopup>
-    </Tooltip>
+    <SharedTooltipTrigger
+      side="right"
+      label={summaries.map((summary) => (
+        <div key={summary}>{summary}</div>
+      ))}
+      render={
+        <span
+          className={inline ? "lite-reason" : "lite-check"}
+          data-state={tone}
+          role="img"
+          aria-label={summaries.join("; ")}
+        />
+      }
+    >
+      {!inline && Icon && <Icon aria-hidden />}
+      <span aria-hidden="true" className="truncate">
+        {inline && tone === "failing" ? (
+          gt`CI failed`
+        ) : inline && Icon === MessageSquareTextIcon ? (
+          gt`Unresolved · ${{ count: text }}`
+        ) : tone === "passing" || tone === "failing" || primary.ciProgress ? (
+          <>CI {text}</>
+        ) : (
+          displayText
+        )}
+      </span>
+    </SharedTooltipTrigger>
   );
 }
 
