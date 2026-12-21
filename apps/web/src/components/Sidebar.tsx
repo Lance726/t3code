@@ -1355,6 +1355,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     setDepartingThreadKey((current) => (current === threadKey ? null : current));
   const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
   const rowLayout = resolveSidebarRowLayout(storedRowLayout);
+  const childProviders = rowLayout.hidden.some((token) => token.id === "agents")
+    ? undefined
+    : providerEntriesByEnvironment;
   const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
   const scopedProjectKeys = revealWidensScope ? null : chosenScopeProjectKeys;
@@ -4152,6 +4155,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           sessionRows={
                             children && expanded ? (
                               <SessionRows
+                                providers={childProviders}
                                 rows={children}
                                 active={routeThreadKey}
                                 onOpen={openRelated}

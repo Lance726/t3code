@@ -15,6 +15,7 @@ import { makeThreadFixture, makeStreamingTimelineFixture } from "../test-fixture
 import { DEFAULT_UNIFIED_SETTINGS } from "@t3tools/contracts/settings";
 import { ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts";
 import { deriveProviderInstanceEntries } from "../providerInstances";
+import { ProviderLimitStrip } from "./ProviderLimits";
 import { FocusBar } from "./FocusBar";
 import { ComposerContextUsage } from "./ComposerContextUsage";
 import { ReviewControl } from "./ReviewControl";
@@ -174,6 +175,72 @@ const reviewProps = {
   lockedProvider: null,
   getModelDisabledReason: () => null,
 };
+
+it("shows weekly remaining limits, falls back to the available window and skips missing data", async () => {
+  const now = Date.parse("2026-12-21T10:00:00Z");
+  const provider = reviewProps.entries[0]!.snapshot;
+  const session = {
+    id: "session",
+    kind: "session",
+    label: "Session",
+    usedPercent: 40,
+    resetsAt: "2026-12-21T11:12:00Z",
+  } as const;
+  const weekly = {
+    id: "weekly",
+    kind: "weekly",
+    label: "Weekly",
+    usedPercent: 25,
+    resetsAt: "2026-12-24T15:34:00Z",
+  } as const;
+  const limits = { checkedAt: new Date(now).toISOString(), windows: [session, weekly] };
+  const onOpen = vi.fn();
+  const providers = [
+    { ...provider, usageLimits: limits },
+    {
+      ...provider,
+      driver: ProviderDriverKind.make("opencode"),
+      instanceId: ProviderInstanceId.make("opencode"),
+      usageLimits: { ...limits, windows: [{ ...session, usedPercent: 100 }] },
+    },
+    {
+      ...provider,
+      driver: ProviderDriverKind.make("antigravity"),
+      instanceId: ProviderInstanceId.make("antigravity"),
+    },
+  ];
+  const view = (available: boolean) => {
+    const local = {
+      entry: { target: { label: "Local" } },
+      serverConfig: { providers: available ? providers : [provider] },
+    };
+    return (
+      <ProviderLimitStrip
+        presentations={new Map([[reviewProps.environmentId, local]])}
+        now={now}
+        onOpen={onOpen}
+      />
+    );
+  };
+  await using screen = await render(view(true));
+  expect(screen.getByRole("button").all()).toHaveLength(2);
+  const codex = screen.getByRole("button", { name: /Codex.*Weekly.*75%/ });
+  await expect.element(codex).toHaveTextContent("75%");
+  await expect
+    .element(screen.getByRole("button", { name: /OpenCode.*Session/ }))
+    .toHaveTextContent("0%");
+  await userEvent.hover(codex);
+  await expect.element(page.getByText("Resets", { exact: true })).toBeVisible();
+  await expect.element(page.getByText("60%", { exact: true })).toBeVisible();
+  await expect.element(page.getByText("Weekly", { exact: true })).toBeVisible();
+  expect(document.querySelector('[data-slot="tooltip-popup"]')?.textContent).toMatch(
+    /Session.*60%.*\d+:\d+.*Weekly.*75%.*\d+:\d+/,
+  );
+  await codex.click();
+  expect(onOpen).toHaveBeenCalledOnce();
+  await screen.rerender(view(false));
+  expect(screen.container.childElementCount).toBe(0);
+});
 
 it("keeps each bot's model and avatar local and restores follow chat", async () => {
   await page.viewport(1040, 780);
@@ -336,6 +403,45 @@ it("continues outer guides through nested rows and ends the inner guide before t
   expect(guides[1]![1]!.left).toBeGreaterThan(guides[1]![0]!.left);
   expect(guides[1]![1]!.bottom).toBe(guides[2]![1]!.top);
   expect(guides[2]![1]!.bottom).toBeLessThan(guides[3]![0]!.top);
+});
+
+it("shows each child's model and effort from its own environment without intercepting a click", async () => {
+  const local = makeThreadFixture({
+    title: "Review",
+    modelSelection: {
+      instanceId,
+      model: "target",
+      options: [{ id: "reasoningEffort", value: "high" }],
+    },
+  });
+  const remote = makeThreadFixture({
+    environmentId: EnvironmentId.make("remote"),
+    title: "Review",
+    modelSelection: { instanceId, model: "other" },
+    createdAt: "2026-12-11T03:22:00Z",
+  });
+  const rows = [local, remote].map((thread) => ({ key: key(thread), thread, depth: 1 }));
+  const entry = reviewProps.entries[0]!;
+  const providers = new Map([
+    [local.environmentId, new Map([[instanceId, { ...entry, displayName: "Local" }]])],
+    [remote.environmentId, new Map([[instanceId, { ...entry, displayName: "Remote" }]])],
+  ]);
+  const open = vi.fn();
+  await using screen = await render(
+    <SessionRows rows={rows} active={null} onOpen={open} providers={providers} />,
+  );
+  const localIcon = screen.getByRole("img", { name: "Local · target model · high" });
+  const remoteIcon = screen.getByRole("img", { name: "Remote · other" });
+  await expect.element(remoteIcon).toBeVisible();
+  expect(screen.container.querySelectorAll("time")).toHaveLength(2);
+  await userEvent.hover(screen.getByText("Review", { exact: true }).first());
+  await expect.element(page.getByText(/^Review · /)).toBeVisible();
+  await userEvent.hover(localIcon);
+  await expect.element(page.getByText("Local · target model · high")).toBeVisible();
+  await remoteIcon.click();
+  expect(open).toHaveBeenCalledExactlyOnceWith(ref(remote));
+  await screen.rerender(<SessionRows rows={rows} active={null} onOpen={open} />);
+  await expect.element(remoteIcon).not.toBeInTheDocument();
 });
 
 it("distinguishes duplicate reviews and separates provider tasks without blocking navigation", async () => {
