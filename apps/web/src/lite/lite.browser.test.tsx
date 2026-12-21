@@ -319,6 +319,25 @@ it("summarizes nested work and does not turn idle threads into completions", asy
     );
 });
 
+it("continues outer guides through nested rows and ends the inner guide before the next sibling", async () => {
+  const rows = [1, 2, 2, 1].map((depth, index) => ({
+    key: String(index),
+    thread: makeThreadFixture({ title: "Thread " + index }),
+    depth,
+  }));
+  await using screen = await render(<SessionRows rows={rows} active="1" onOpen={vi.fn()} />);
+  const guides = Array.from(screen.container.querySelectorAll("[data-lite-child]"), (row) =>
+    Array.from(row.querySelectorAll("[data-lite-guide]"), (guide) => guide.getBoundingClientRect()),
+  );
+  expect(guides.map((group) => group.length)).toEqual([1, 2, 2, 1]);
+  for (const [i, group] of guides.entries()) {
+    if (i > 0) expect(group[0]!.top).toBe(guides[i - 1]![0]!.bottom);
+  }
+  expect(guides[1]![1]!.left).toBeGreaterThan(guides[1]![0]!.left);
+  expect(guides[1]![1]!.bottom).toBe(guides[2]![1]!.top);
+  expect(guides[2]![1]!.bottom).toBeLessThan(guides[3]![0]!.top);
+});
+
 it("distinguishes duplicate reviews and separates provider tasks without blocking navigation", async () => {
   const chat = { ...files, title: "Review" };
   const copy = { ...mcp, title: "Review", createdAt: "2026-12-11T03:22:00Z" };

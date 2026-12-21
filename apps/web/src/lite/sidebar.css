@@ -15,6 +15,29 @@
         display: none;
       }
 
+      /* Bridge the list's 1px gap only between consecutive members of the group. */
+      &:has(> span[aria-hidden]) {
+        &::after {
+          pointer-events: none;
+          position: absolute;
+          inset-block: 6px;
+          inset-inline-start: calc(var(--lite-indent) + 17px);
+          width: 1px;
+          background: color-mix(in srgb, var(--sidebar-foreground) 12%, transparent);
+        }
+        &:has(> [data-lite-child])::after {
+          content: "";
+        }
+        .lite-outline + &::after {
+          content: "";
+          top: -1px;
+        }
+        &:has(+ .lite-outline)::after {
+          content: "";
+          bottom: 0;
+        }
+      }
+
       > [data-sidebar-row] {
         padding-block: 4px !important;
         padding-inline-start: calc(27px + var(--lite-indent)) !important;
