@@ -1,6 +1,11 @@
 import { FocusBar, type FocusFilter } from "./FocusBar";
 import { ThreadProgress } from "./ThreadProgress";
 import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
+import { formatSelectedEffort } from "@t3tools/client-runtime/state/thread-execution";
+import { formatModelSlugName } from "@t3tools/shared/model";
+import { ProviderInstanceIcon } from "../components/chat/ProviderInstanceIcon";
+import { SharedTooltipTrigger } from "../components/ui/shared-tooltip";
+import { shouldShowInstanceBadge } from "../providerInstances";
 import { useFormattingLocale } from "../i18n/I18nProvider";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
@@ -17,6 +22,7 @@ import {
   ClockIcon,
   CheckIcon,
   BotIcon,
+  CpuIcon,
   MessageCircleIcon,
   CircleAlertIcon,
   ChevronRightIcon,
@@ -33,6 +39,7 @@ import { indexThreads, launchedKeys, keyOf, type Child } from "./relations";
 import { resolveThreadLastVisitedAt } from "../components/Sidebar.logic";
 import {
   RelativeTimeLabel,
+  type SidebarProviderEntry,
   resolveSidebarThreadStatus,
   TopStatusIcon,
 } from "../components/sidebar/SidebarThreadRow";
@@ -209,7 +216,62 @@ export function BranchToggle({
 }
 
 type Navigation = { active: string | null; onOpen: (target: ScopedThreadRef) => void };
-export function SessionRows({ rows, active, onOpen }: Navigation & { rows: readonly Child[] }) {
+type ProviderMap = ReadonlyMap<string, SidebarProviderEntry>;
+
+function SessionModel({
+  thread,
+  providers,
+}: {
+  thread: Thread;
+  providers: ProviderMap | undefined;
+}) {
+  const selection = thread.modelSelection;
+  const provider = providers?.get(selection.instanceId);
+  const model = provider?.models.find((candidate) => candidate.slug === selection.model);
+  const effort = formatSelectedEffort(selection, model?.capabilities?.optionDescriptors);
+  const name = model?.name || formatModelSlugName(selection.model);
+  const label = [provider?.displayName ?? selection.instanceId, name, effort]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <SharedTooltipTrigger
+      side="right"
+      label={label}
+      render={
+        <span
+          role="img"
+          aria-label={label}
+          className="lite-provider inline-flex shrink-0 items-center"
+        />
+      }
+    >
+      {provider && providers ? (
+        <ProviderInstanceIcon
+          driverKind={provider.driverKind}
+          displayName={provider.displayName}
+          accentColor={provider.accentColor}
+          acpRegistryAgentId={provider.acpRegistryAgentId}
+          acpRegistryIconUrl={provider.acpRegistryIconUrl}
+          showBadge={shouldShowInstanceBadge(provider, providers.values())}
+          size="compact"
+          iconClassName="text-sidebar-foreground"
+        />
+      ) : (
+        <CpuIcon aria-hidden className="size-3.5 text-secondary-label" />
+      )}
+    </SharedTooltipTrigger>
+  );
+}
+
+export function SessionRows({
+  rows,
+  active,
+  onOpen,
+  providers,
+}: Navigation & {
+  rows: readonly Child[];
+  providers?: ReadonlyMap<string, ProviderMap> | undefined;
+}) {
   const gt = useGT();
   const visits = useUiStateStore((s) => s.threadLastVisitedAtById);
   const locale = useFormattingLocale();
@@ -299,7 +361,6 @@ export function SessionRows({ rows, active, onOpen }: Navigation & { rows: reado
             variant={current ? "ghost" : "ghost-muted"}
             aria-current={current ? "page" : undefined}
             className="w-full min-w-0 justify-start"
-            title={stamp ? thread.title + " · " + stamp : thread.title}
             onClick={() => onOpen(scopeThreadRef(thread.environmentId, thread.id))}
           >
             {task && (
@@ -308,47 +369,56 @@ export function SessionRows({ rows, active, onOpen }: Navigation & { rows: reado
                 className="size-3.5 shrink-0 text-secondary-label"
               />
             )}
-            <span
-              className={cn(
-                "lite-child-copy min-w-0 flex-1 text-start",
-                !task && "text-sidebar-foreground",
-              )}
-            >
-              <span
-                className={
-                  stamp
-                    ? "flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-1.5"
-                    : undefined
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <SharedTooltipTrigger
+                side="top"
+                align="start"
+                label={stamp ? thread.title + " · " + stamp : thread.title}
+                render={
+                  <span
+                    className={cn(
+                      "lite-child-copy min-w-0 grow basis-24 text-start",
+                      !task && "text-sidebar-foreground",
+                    )}
+                  />
                 }
               >
-                <span className="line-clamp-2 wrap-anywhere">{thread.title}</span>
-                {stamp && (
-                  <time
-                    dateTime={thread.createdAt}
-                    className="truncate text-2xs text-secondary-label tabular-nums"
-                  >
-                    {stamp}
-                  </time>
-                )}
-              </span>
-              {shortcut && (
                 <span
-                  data-repeat={repeatedGroup || undefined}
-                  className="lite-source mt-0.5 flex min-w-0 items-center gap-1 text-secondary-label"
+                  className={
+                    stamp
+                      ? "flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-1"
+                      : undefined
+                  }
                 >
-                  <ArrowUpRightIcon aria-hidden className="size-3 shrink-0" />
-                  <span className="truncate">{thread.group?.name ?? gt`Unassigned`}</span>
+                  <span className="line-clamp-2 wrap-anywhere">{thread.title}</span>
+                  {stamp && (
+                    <time
+                      dateTime={thread.createdAt}
+                      className="truncate text-2xs text-secondary-label tabular-nums"
+                    >
+                      {stamp}
+                    </time>
+                  )}
                 </span>
+                {shortcut && (
+                  <span
+                    data-repeat={repeatedGroup || undefined}
+                    className="lite-source mt-0.5 flex min-w-0 items-center gap-1 text-secondary-label"
+                  >
+                    <ArrowUpRightIcon aria-hidden className="size-3 shrink-0" />
+                    <span className="truncate">{thread.group?.name ?? gt`Unassigned`}</span>
+                  </span>
+                )}
+              </SharedTooltipTrigger>
+              {!shortcut && (
+                <>
+                  <ThreadTag threadKey={key} />
+                  {thread.pullRequests.length > 0 && (
+                    <ThreadChecks threadKey={key} prs={thread.pullRequests} />
+                  )}
+                </>
               )}
             </span>
-            {!shortcut && (
-              <>
-                <ThreadTag threadKey={key} />
-                {thread.pullRequests.length > 0 && (
-                  <ThreadChecks threadKey={key} prs={thread.pullRequests} />
-                )}
-              </>
-            )}
             {status === "working" || status === "preparing" || status === "waiting" ? (
               <span className="lite-progress">
                 <ThreadProgress thread={thread} active={current} />
@@ -365,6 +435,9 @@ export function SessionRows({ rows, active, onOpen }: Navigation & { rows: reado
                 )}
               </span>
             ) : null}
+            {providers && (
+              <SessionModel thread={thread} providers={providers.get(thread.environmentId)} />
+            )}
           </Button>
         </span>
       </span>

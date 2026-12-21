@@ -14,6 +14,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
 import { isHomeDraftOpen } from "../../homeDraft";
+import { ProviderLimits } from "../../lite/ProviderLimits";
 import { shortcutLabelForCommand } from "../../keybindings";
 import {
   navigateHistory,
@@ -379,6 +380,7 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
       <div className="-mb-1 flex flex-col gap-2 empty:hidden">
         <SidebarProviderUpdatePill />
         <SidebarUpdateArchitectureWarning />
+        <ProviderLimits />
       </div>
       <div className={cn(isElectron && "drag-region")}>
         <SidebarUtilityMenu />

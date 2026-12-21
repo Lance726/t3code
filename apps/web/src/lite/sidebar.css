@@ -9,6 +9,9 @@
     button[data-sidebar-row^="group:"][aria-current="location"] :is(span.truncate, svg) {
       color: var(--link, var(--info-foreground)) !important;
     }
+    .lite-provider {
+      opacity: 0.8 !important;
+    }
     .lite-outline {
       --lite-indent: clamp(15px, 5cqi, 21px);
       > span[aria-hidden] {
@@ -100,9 +103,6 @@
           }
         }
 
-        .lite-provider {
-          opacity: 1 !important;
-        }
         /* Anchor actions to the row so hover never changes title wrapping. */
         .lite-title-line > span:has(> .lite-row-actions) {
           position: static !important;
@@ -153,6 +153,9 @@
         }
         button {
           min-height: 26px;
+        }
+        .lite-provider {
+          margin-inline-end: 7px;
         }
         .lite-child-copy .line-clamp-2 {
           font-size: 12px !important;
@@ -205,6 +208,9 @@
 .lite-check[data-state="review"] {
   max-width: min(8rem, 60%);
   color: var(--secondary-label);
+}
+[data-lite-child] .lite-check {
+  max-width: min(8rem, 100%);
 }
 .lite-check[data-state="attention"] {
   color: var(--warning-foreground);
