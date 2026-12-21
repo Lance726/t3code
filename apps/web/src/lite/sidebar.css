@@ -101,12 +101,7 @@
         }
 
         .lite-provider {
-          opacity: 0.42 !important;
-          filter: grayscale(0.65);
-        }
-        &:is(:hover, :focus-within) .lite-provider {
           opacity: 1 !important;
-          filter: none;
         }
         /* Anchor actions to the row so hover never changes title wrapping. */
         .lite-title-line > span:has(> .lite-row-actions) {
@@ -422,7 +417,6 @@
   .lite-outline > [data-sidebar-row],
   .lite-inbox section > div,
   [data-lite-child],
-  .lite-provider,
   .lite-detail-chevron {
     transition:
       opacity 140ms ease,

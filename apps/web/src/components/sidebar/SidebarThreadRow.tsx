@@ -297,7 +297,7 @@ export function SidebarProviderStack(props: {
       acpRegistryIconUrl={currentEntry.acpRegistryIconUrl}
       showBadge={showInstanceBadge}
       size="compact"
-      iconClassName="opacity-60"
+      iconClassName={props.currentOnly ? "text-sidebar-foreground" : "opacity-60"}
     />
   );
   if (props.currentOnly || stack.length === 1) {
