@@ -35,6 +35,8 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   Clock3Icon,
+  CornerUpRightIcon,
+  ListOrderedIcon,
   MessagesSquareIcon,
   PencilIcon,
   XIcon,
@@ -53,9 +55,8 @@ import { isImageAttachment, type ChatImageAttachment, type ChatMessage } from ".
 import { cn } from "~/lib/utils";
 import { markdownProseDirection } from "~/textDirection";
 import { trimMessageText } from "@t3tools/shared/model";
-import { formatShortcutKeyParts, formatShortcutLabel } from "../../keybindings";
+import { formatShortcutLabel } from "../../keybindings";
 import { Button, InlineButton } from "../ui/button";
-import { Kbd, KbdGroup } from "../ui/kbd";
 import { toastManager } from "../ui/toast";
 
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -122,9 +123,6 @@ export function QueuedRunsControl({
   const gt = useGT();
   const messages = useMessages();
   const steerShortcutLabel = props.steerShortcut ? formatShortcutLabel(props.steerShortcut) : null;
-  const steerShortcutKeyParts = props.steerShortcut
-    ? formatShortcutKeyParts(props.steerShortcut)
-    : null;
   const projection = useQuietThreadProjection(
     scopeThreadRef(props.environmentId, props.threadId),
   )?.projection;
@@ -240,6 +238,7 @@ export function QueuedRunsControl({
       // Keep the chord whenever a queued head exists, even if blocked or being edited,
       // so it cannot fall through to submit the composer draft or insert a line break.
       if (
+        !props.canOperateThread ||
         next.run.id === props.editingRunId ||
         !canSendRun(next.startsOwnTurn, next.stopBlocksPromotion)
       ) {
@@ -252,6 +251,7 @@ export function QueuedRunsControl({
     editLatest(repeat) {
       const latest = queued.at(-1);
       if (
+        !props.canOperateThread ||
         !latest ||
         latest.context?.guest !== undefined ||
         props.editingRunId !== null ||
@@ -285,7 +285,7 @@ export function QueuedRunsControl({
   };
 
   const collapsible = items.length > QUEUE_VISIBLE_ROWS;
-  const visibleItems = collapsible && !showAll ? items.slice(0, QUEUE_VISIBLE_ROWS - 1) : items;
+  const visibleItems = collapsible && !showAll ? items.slice(0, QUEUE_VISIBLE_ROWS) : items;
 
   const move = async (runId: RunId, beforeRunId: RunId | null, expand: boolean) => {
     if (expand) setShowAll(true);
@@ -315,19 +315,56 @@ export function QueuedRunsControl({
         },
       )}`}
       data-thread-queue="true"
-      // Anchors the sr-only live region; unanchored, it escapes the timeline scroller and makes the chat column scroll.
       className="relative mx-auto flex w-full max-w-(--chat-content-max-width) flex-col gap-2 pb-4"
     >
-      <span className="sr-only" aria-live="polite">
-        {gt`${plural(
-          { count: items.length },
-          {
-            one: part`${{ count: items.length }} queued`,
-            other: part`${{ count: items.length }} queued`,
-          },
-        )}`}
-      </span>
-      <ol className="flex flex-col items-end gap-3" id={queueListId}>
+      <div className="flex items-center gap-1.5 px-1 text-xs font-medium text-secondary-label">
+        <ListOrderedIcon aria-hidden className="size-3.5" />
+        <span aria-live="polite">
+          {gt`${plural(
+            { count: items.length },
+            {
+              one: part`${{ count: items.length }} queued`,
+              other: part`${{ count: items.length }} queued`,
+            },
+          )}`}
+        </span>
+        {collapsible ? (
+          <div className="ms-auto text-xs pointer-coarse:[&_[data-slot=inline-button]]:relative pointer-coarse:[&_[data-slot=inline-button]]:after:absolute pointer-coarse:[&_[data-slot=inline-button]]:after:-inset-x-1.5 pointer-coarse:[&_[data-slot=inline-button]]:after:-inset-y-3.5">
+            <InlineButton
+              tone="muted"
+              aria-expanded={showAll}
+              aria-controls={queueListId}
+              aria-label={
+                showAll
+                  ? undefined
+                  : gt`${plural(
+                      { count: items.length },
+                      {
+                        one: part`Show all ${{ count: items.length }} queued`,
+                        other: part`Show all ${{ count: items.length }} queued`,
+                      },
+                    )}`
+              }
+              // Keep the composer focused; keyboard activation still works.
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => setShowAll((value) => !value)}
+            >
+              {showAll ? gt`Show fewer` : gt`Show all`}
+              <ChevronDownIcon
+                aria-hidden
+                className={cn(
+                  "size-3.5 transition-transform duration-150 motion-reduce:transition-none",
+                  showAll && "rotate-180",
+                )}
+              />
+            </InlineButton>
+          </div>
+        ) : null}
+      </div>
+      <ol
+        className="@container/queue divide-y divide-border/60 rounded-xl border border-border/70 bg-muted/20"
+        id={queueListId}
+      >
         {visibleItems.map((item, position) => {
           const previewText = isAttachmentOnlyBootstrapPrompt(item.text)
             ? ""
@@ -341,6 +378,12 @@ export function QueuedRunsControl({
           // The server decides on the agent's text, and a goal command can stop the turn.
           const sentText = { text: item.message?.text ?? item.text, attachments: item.attachments };
           const movesCommandFirst = isSlashCommand(sentText) && parseGoalCommand(sentText) === null;
+          const sendAction =
+            workflow?.canSendNow || workflow?.promoteSkipsCompaction
+              ? "send"
+              : movesCommandFirst
+                ? "move"
+                : "steer";
           return (
             <li
               key={item.key}
@@ -348,14 +391,19 @@ export function QueuedRunsControl({
               aria-posinset={position + 1}
               aria-setsize={items.length}
               aria-current={isEditing ? "true" : undefined}
-              className="group/queued flex w-full flex-col items-end gap-1"
+              className="group/queued flex min-w-0 items-start gap-2 px-3 py-1.5 pointer-coarse:py-2.5 first:rounded-t-xl last:rounded-b-xl hover:bg-muted/45 aria-current:bg-accent/60"
             >
+              <span
+                aria-hidden
+                className="mt-1 min-w-3 text-center text-xs text-muted-foreground tabular-nums"
+              >
+                {position + 1}
+              </span>
               <QueuedMessage
                 environmentId={props.environmentId}
                 message={item.message}
                 previewText={previewText}
                 thumbnails={item.thumbnails}
-                isEditing={isEditing}
                 timestampFormat={props.timestampFormat}
                 onOpenThread={props.onOpenThread}
                 onImageExpand={props.onImageExpand}
@@ -364,7 +412,7 @@ export function QueuedRunsControl({
                 item.serverIndex !== null &&
                 queued.length > 1 &&
                 !isEditing ? (
-                  <span className="flex opacity-0 transition-opacity duration-200 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover/queued:opacity-100">
+                  <span className="flex opacity-0 transition-opacity duration-200 pointer-coarse:gap-4 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover/queued:opacity-100">
                     {queuedRunMoves(queued, item.serverIndex, messages).map(
                       ({ id, title, beforeRunId }) => (
                         <SharedTooltipTrigger
@@ -393,64 +441,57 @@ export function QueuedRunsControl({
                     )}
                   </span>
                 ) : null}
-                {canSendRun(item.startsOwnTurn, item.stopBlocksPromotion) && !isEditing ? (
-                  <>
-                    <SharedTooltipTrigger
-                      render={<span className="flex shrink-0" />}
-                      label={
-                        item.serverIndex === 0 && steerShortcutLabel
-                          ? workflow?.canSendNow
-                            ? gt`Start a turn with this message (${{ shortcut: steerShortcutLabel }})`
-                            : workflow?.promoteSkipsCompaction
-                              ? gt`Skip compaction and send this message (${{ shortcut: steerShortcutLabel }})`
-                              : movesCommandFirst
-                                ? gt`Move this command to the front of the queue (${{ shortcut: steerShortcutLabel }})`
-                                : gt`Send into the current turn (${{ shortcut: steerShortcutLabel }})`
-                          : workflow?.canSendNow
-                            ? gt`Start a turn with this message`
-                            : workflow?.promoteSkipsCompaction
-                              ? gt`Skip compaction and send this message`
-                              : movesCommandFirst
-                                ? gt`Move this command to the front of the queue`
-                                : gt`Send into the current turn`
-                      }
+                {props.canOperateThread &&
+                canSendRun(item.startsOwnTurn, item.stopBlocksPromotion) &&
+                !isEditing &&
+                !item.pending ? (
+                  <SharedTooltipTrigger
+                    render={<span className="flex shrink-0" />}
+                    label={
+                      item.serverIndex === 0 && steerShortcutLabel
+                        ? workflow?.canSendNow
+                          ? gt`Start a turn with this message (${{ shortcut: steerShortcutLabel }})`
+                          : workflow?.promoteSkipsCompaction
+                            ? gt`Skip compaction and send this message (${{ shortcut: steerShortcutLabel }})`
+                            : movesCommandFirst
+                              ? gt`Move this command to the front of the queue (${{ shortcut: steerShortcutLabel }})`
+                              : gt`Send into the current turn (${{ shortcut: steerShortcutLabel }})`
+                        : workflow?.canSendNow
+                          ? gt`Start a turn with this message`
+                          : workflow?.promoteSkipsCompaction
+                            ? gt`Skip compaction and send this message`
+                            : movesCommandFirst
+                              ? gt`Move this command to the front of the queue`
+                              : gt`Send into the current turn`
+                    }
+                  >
+                    <Button
+                      size="xs"
+                      variant="secondary"
+                      disabled={item.runId === null || busyRunId !== null}
+                      onClick={() => {
+                        if (item.runId !== null) {
+                          void sendQueuedMessage(item.runId);
+                        }
+                      }}
                     >
-                      <Button
-                        size="xs"
-                        variant="ghost-muted"
-                        disabled={item.runId === null || busyRunId !== null}
-                        onClick={() => {
-                          if (item.runId !== null) {
-                            void sendQueuedMessage(item.runId);
-                          }
-                        }}
-                      >
-                        <ArrowUpIcon />
+                      {sendAction === "steer" ? <CornerUpRightIcon /> : <ArrowUpIcon />}
+                      {sendAction === "steer" ? (
+                        gt`Steer now`
+                      ) : sendAction === "move" ? (
+                        gt`Move to front`
+                      ) : (
                         <T>Send now</T>
-                        {item.serverIndex === 0 && steerShortcutKeyParts ? (
-                          <span aria-hidden className="inline-flex pointer-coarse:hidden">
-                            <KbdGroup>
-                              {steerShortcutKeyParts.map((part, index) => (
-                                <Kbd
-                                  key={index === steerShortcutKeyParts.length - 1 ? "key" : part}
-                                >
-                                  {part === "Enter" ? "\u21b5" : part}
-                                </Kbd>
-                              ))}
-                            </KbdGroup>
-                          </span>
-                        ) : null}
-                      </Button>
-                    </SharedTooltipTrigger>
-                  </>
+                      )}
+                    </Button>
+                  </SharedTooltipTrigger>
                 ) : null}
                 {item.pending ? (
                   <span className="flex items-center gap-1 px-1">
                     <Clock3Icon aria-hidden className="size-3" />
                     <T>Saving</T>
                   </span>
-                ) : null}
-                {isEditing ? (
+                ) : !props.canOperateThread ? null : isEditing ? (
                   <>
                     <span className="px-1 text-foreground">
                       <T>Editing in the composer</T>
@@ -527,35 +568,6 @@ export function QueuedRunsControl({
           );
         })}
       </ol>
-      {collapsible ? (
-        <div className="self-end pe-1 text-xs pointer-coarse:[&_[data-slot=inline-button]]:relative pointer-coarse:[&_[data-slot=inline-button]]:after:absolute pointer-coarse:[&_[data-slot=inline-button]]:after:-inset-x-1.5 pointer-coarse:[&_[data-slot=inline-button]]:after:-inset-y-3.5">
-          <InlineButton
-            tone="muted"
-            aria-expanded={showAll}
-            aria-controls={queueListId}
-            // Keep the composer focused; keyboard activation still works.
-            onPointerDown={(event) => event.preventDefault()}
-            onClick={() => setShowAll((value) => !value)}
-          >
-            {showAll
-              ? gt`Show fewer`
-              : gt`${plural(
-                  { count: items.length },
-                  {
-                    one: part`Show all ${{ count: items.length }} queued`,
-                    other: part`Show all ${{ count: items.length }} queued`,
-                  },
-                )}`}
-            <ChevronDownIcon
-              aria-hidden
-              className={cn(
-                "size-3.5 transition-transform duration-150 motion-reduce:transition-none",
-                showAll && "rotate-180",
-              )}
-            />
-          </InlineButton>
-        </div>
-      ) : null}
     </section>
   );
 }
@@ -581,13 +593,11 @@ function QueuedMessageText({ text }: { readonly text: string }) {
   );
 }
 
-/** A queued turn wears its sent form's attribution; only the dashed edge and controls differ. */
 function QueuedMessage(props: {
   readonly environmentId: EnvironmentId;
   readonly message: QueuedRunMessage | undefined;
   readonly previewText: string;
   readonly thumbnails: ReadonlyArray<ChatImageAttachment>;
-  readonly isEditing: boolean;
   readonly timestampFormat: TimestampFormat;
   readonly onOpenThread: (threadId: ThreadId, environmentId?: EnvironmentId) => void;
   readonly children: ReactNode;
@@ -637,28 +647,16 @@ function QueuedMessage(props: {
   const bodyVisible = fold === null || expanded;
 
   return (
-    <>
-      {attribution === "t3code" ? (
-        <p className="me-1 text-2xs text-muted-foreground/70">
-          <T>Sent by T3 Code</T>
-        </p>
-      ) : null}
-      {presentation?.guestName === undefined ? null : (
-        <GuestMessageName name={presentation.guestName} />
-      )}
-      {/* Dashed and unfilled: a turn that has not been sent yet. */}
-      <div
-        className={cn(
-          "flex min-w-0 max-w-[80%] flex-col rounded-2xl border border-dashed text-sm",
-          props.isEditing
-            ? "border-primary/60 text-foreground"
-            : attribution === "guest"
-              ? "border-guest/50 text-muted-foreground"
-              : "border-muted-foreground/40 text-muted-foreground",
-          fold === null && "px-3 py-2",
-          fold !== null && expanded && "w-full",
+    <div className="flex min-w-0 flex-1 items-start gap-x-2 gap-y-1 @max-[480px]/queue:flex-col">
+      <div className="flex min-h-6 min-w-0 flex-1 flex-col justify-center gap-1 py-0.5 text-sm leading-5 @max-[480px]/queue:w-full">
+        {attribution === "t3code" ? (
+          <p className="me-1 text-2xs text-muted-foreground/70">
+            <T>Sent by T3 Code</T>
+          </p>
+        ) : null}
+        {presentation?.guestName === undefined ? null : (
+          <GuestMessageName name={presentation.guestName} />
         )}
-      >
         {fold ? (
           <FoldedMessageHeader
             icon={fold.icon}
@@ -709,7 +707,7 @@ function QueuedMessage(props: {
           </div>
         ) : null}
       </div>
-      <div className="flex items-center gap-0.5 pe-1 text-xs text-muted-foreground">
+      <div className="flex max-w-full flex-wrap items-center justify-end gap-0.5 text-xs text-muted-foreground pointer-coarse:gap-3 @max-[480px]/queue:self-end">
         {props.message ? (
           <span className="me-1 flex items-center gap-2 px-1 opacity-0 transition-opacity duration-200 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover/queued:opacity-100">
             {attribution === "agent" &&
@@ -736,15 +734,17 @@ function QueuedMessage(props: {
                 <T>Open automation</T>
               </InlineButton>
             ) : null}
-            <TimelineRowTimestamp
-              createdAt={DateTime.formatIso(props.message.createdAt)}
-              timestampFormat={props.timestampFormat}
-              alwaysVisible
-            />
+            <span className="@max-[600px]/queue:hidden">
+              <TimelineRowTimestamp
+                createdAt={DateTime.formatIso(props.message.createdAt)}
+                timestampFormat={props.timestampFormat}
+                alwaysVisible
+              />
+            </span>
           </span>
         ) : null}
         {props.children}
       </div>
-    </>
+    </div>
   );
 }

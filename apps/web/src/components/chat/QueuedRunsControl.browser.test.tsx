@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   workflow: null as unknown,
   commandResult: undefined as unknown,
   commandCalls: 0,
+  sent: vi.fn(),
 }));
 
 vi.mock(import("@t3tools/client-runtime/state/thread-workflows"), async (importOriginal) => ({
@@ -62,7 +63,8 @@ vi.mock(import("../../state/threads"), async (importOriginal) => {
 
 vi.mock(import("../../state/use-atom-command"), async (importOriginal) => ({
   ...(await importOriginal()),
-  useAtomCommand: (() => async () => {
+  useAtomCommand: ((command: unknown) => async (payload: unknown) => {
+    state.sent(command, payload);
     state.commandCalls += 1;
     return state.commandResult;
   }) as never,
@@ -79,12 +81,14 @@ import { EMPTY_ENVIRONMENT_THREAD_STATE } from "@t3tools/client-runtime/state/th
 
 import { act, render as renderUi } from "../../../test/render";
 import { makeStreamingTimelineFixture, makeThreadProjectionFixture } from "../../test-fixtures";
+import { threadEnvironment } from "../../state/threads";
 import { QueuedRunsControl, type QueuedRunsControlHandle } from "./QueuedRunsControl";
 
 function setup() {
   state.workflow = null;
   state.commandResult = undefined;
   state.commandCalls = 0;
+  state.sent.mockClear();
 }
 
 const baseProps = {
@@ -224,4 +228,42 @@ it("shows a queued code fragment with its first line's indentation", async () =>
   const bubble = page.getByText("retries: 3", { exact: false });
   await expect.element(bubble).toBeVisible();
   expect(bubble.element().textContent).toBe(fragment);
+});
+
+it("steers, edits and removes only the selected queued message", async () => {
+  setup();
+  const queuedRuns = ["First", "Second", "Third", "Fourth"].map((text) => ({
+    text,
+    run: { id: RunId.make("run:" + text), userMessageId: "message:" + text },
+    attachments: [],
+  }));
+  const workflow = { activeRun: { id: "run:active" }, canPromoteToSteer: true, queuedRuns };
+  state.workflow = workflow;
+  const onEditQueuedRun = vi.fn();
+  await using screen = await renderQueue({ onEditQueuedRun });
+  const steer = page.getByRole("button", { name: "Steer now" });
+  await expect.element(page.getByText("Third", { exact: true })).toBeVisible();
+  await expect.element(page.getByText("Fourth", { exact: true })).not.toBeInTheDocument();
+  await page.getByRole("button", { name: "Show all 4 queued" }).click();
+  await expect.element(page.getByText("Fourth", { exact: true })).toBeVisible();
+  await steer.nth(1).click();
+  expect(state.sent).toHaveBeenCalledExactlyOnceWith(threadEnvironment.promoteQueuedRun, {
+    environmentId: baseProps.environmentId,
+    input: { threadId: baseProps.threadId, queuedRunId: "run:Second", targetRunId: "run:active" },
+  });
+  await page.getByRole("button", { name: "Edit queued message" }).nth(2).click();
+  expect(onEditQueuedRun).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ runId: "run:Third", text: "Third" }),
+  );
+  await page.getByRole("button", { name: "Remove queued message" }).nth(3).click();
+  expect(state.sent).toHaveBeenLastCalledWith(threadEnvironment.cancelQueuedRun, {
+    environmentId: baseProps.environmentId,
+    input: { threadId: baseProps.threadId, runId: "run:Fourth" },
+  });
+  expect(state.sent).toHaveBeenCalledTimes(2);
+  await screen.rerender(<QueuedRunsControl {...baseProps} canOperateThread={false} />);
+  await expect.element(steer.first()).not.toBeInTheDocument();
+  await expect
+    .element(page.getByRole("button", { name: "Remove queued message" }).first())
+    .not.toBeInTheDocument();
 });

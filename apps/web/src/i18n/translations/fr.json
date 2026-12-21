@@ -10462,6 +10462,8 @@
   "181c55b9cc91f9b9": "Passer le compactage et envoyer ce message",
   "145ee126152c5479": "Placer cette commande en tête de la file d’attente",
   "e22cc8c6ea3fcab1": "Envoyer dans le tour en cours",
+  "0f9ee33c83dbc5da": "Ajouter au tour",
+  "1149bee60f314b76": "Placer en tête",
   "916d94493a523a44": "Annuler la modification du message en file d’attente",
   "a9c0add2f73225a3": ["Modifier dans la zone de saisie (", ["shortcut"], ")"],
   "36a859115a6595f4": "Modifier dans la zone de saisie",
