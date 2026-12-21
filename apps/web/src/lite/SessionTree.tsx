@@ -238,6 +238,8 @@ export function SessionRows({ rows, active, onOpen }: Navigation & { rows: reado
     : rows;
   return ordered.map(({ key, thread, depth, shortcut }, index) => {
     const previous = ordered[index - 1];
+    const next = ordered[index + 1];
+    const level = Math.min(depth, 4);
     const task = readOnly.has(key);
     const label =
       split && (!previous || task !== readOnly.has(previous.key))
@@ -264,11 +266,24 @@ export function SessionRows({ rows, active, onOpen }: Navigation & { rows: reado
         key={key}
         data-lite-child=""
         data-shortcut={shortcut || undefined}
-        className="flex min-w-0 flex-col"
+        className="relative flex min-w-0 flex-col"
         style={{
-          paddingInlineStart: `calc(var(--lite-indent, 0px) + ${26 + Math.min(depth, 4) * 12}px)`,
+          paddingInlineStart: `calc(var(--lite-indent, 0px) + ${26 + level * 12}px)`,
         }}
       >
+        {Array.from({ length: level }, (_, i) => (
+          <span
+            key={i}
+            aria-hidden
+            data-lite-guide=""
+            className="pointer-events-none absolute w-px bg-sidebar-foreground/15"
+            style={{
+              insetInlineStart: `calc(var(--lite-indent, 0px) + ${36 + i * 12}px)`,
+              top: previous && previous.depth > i ? 0 : 5,
+              bottom: next && next.depth > i ? 0 : 5,
+            }}
+          />
+        ))}
         {label && (
           <span
             data-lite-section=""
