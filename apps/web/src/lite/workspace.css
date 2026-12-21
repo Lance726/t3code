@@ -54,3 +54,7 @@
       color 140ms ease;
   }
 }
+/* The default 1.5rem fade reads as a hard cut under the title bar. */
+.messages-timeline-scroll {
+  --workspace-titlebar-scroll-fade-height: 2.5rem;
+}

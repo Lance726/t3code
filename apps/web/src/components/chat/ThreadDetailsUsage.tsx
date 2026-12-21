@@ -21,7 +21,7 @@ import { Link } from "@tanstack/react-router";
 import { groupBy } from "effect/Array";
 import * as Schema from "effect/Schema";
 import { msg, part, plural, useGT, useMessages } from "gt-react";
-import { ChevronDownIcon, TrendingUpIcon } from "lucide-react";
+import { ChevronDownIcon } from "lucide-react";
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { useLocalStorage } from "../../hooks/useLocalStorage";
@@ -473,7 +473,7 @@ function LimitRow({
   const gt = useGT();
   const m = useMessages();
   const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
-  const { window, pool, left, displayed, pace, timeLeft, next, ahead, tone } = reading;
+  const { window, pool, left, displayed, pace, timeLeft, next, tone } = reading;
   const accounts = pool?.members.length ?? 1;
   const from = member ? poolSources({ members: [member] }) : pool && poolSources(pool);
   const name = member?.account.displayName ?? member?.account.email;
@@ -528,50 +528,48 @@ function LimitRow({
               ...(account ? [account] : []),
             ].join(". ")}
             className={cn(
-              "relative isolate flex min-h-8 min-w-[min(7rem,100%)] grow items-center justify-between gap-1 rounded-md px-2 py-1 text-foreground/80 outline-none hover:text-foreground hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-black/[0.06] data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12] dark:data-popup-open:bg-white/[0.08]",
+              "flex min-h-7 min-w-[min(7rem,100%)] grow items-center gap-2 rounded-md px-2 py-1 text-foreground/80 outline-none hover:text-foreground hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-black/[0.06] data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12] dark:data-popup-open:bg-white/[0.08]",
               wide ? "basis-full" : "basis-[45%]",
             )}
           />
         }
       >
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit] bg-foreground/[0.035] dark:bg-foreground/[0.055]"
-        >
-          <span
-            className={cn(
-              "absolute inset-y-0 start-0",
-              tone === "error"
-                ? "bg-error/15"
-                : tone === "warning"
-                  ? "bg-warning/15"
-                  : "bg-foreground/10",
-            )}
-            style={{ width: `${displayed}%` }}
-          />
-          {tick !== null ? (
-            <span
-              className="absolute inset-y-0 w-px border-y-5 border-foreground/50"
-              style={{ insetInlineStart: `clamp(3px, ${tick}%, calc(100% - 4px))` }}
-            />
-          ) : null}
-        </span>
-        <span className="flex min-w-0 items-center gap-1.5 wrap-anywhere">
+        <span className="flex min-w-[3.25rem] items-center gap-1.5 text-muted-foreground wrap-anywhere">
           {window.label}
           {chip ? (
             <AccountChip email={chip} />
           ) : name ? (
-            <span className="truncate text-muted-foreground">{name}</span>
+            <span className="truncate">{name}</span>
+          ) : null}
+        </span>
+        <span
+          aria-hidden
+          className="relative h-[3px] min-w-6 flex-1 rounded-full bg-muted-foreground/30 dark:bg-muted-foreground/20 forced-colors:outline"
+        >
+          {displayed > 0 ? (
+            <span
+              className={cn(
+                "absolute inset-y-0 start-0 rounded-full forced-colors:bg-[Highlight]",
+                // Being ahead of pace only tints the value; the bar warns once little is left.
+                left <= 10 ? "bg-error" : left <= 20 ? "bg-warning" : "bg-foreground/80",
+              )}
+              style={{ width: `max(${displayed}%, 6px)` }}
+            />
+          ) : null}
+          {tick !== null ? (
+            <span
+              className="absolute -top-[3px] h-[9px] w-px bg-foreground/75"
+              style={{ insetInlineStart: `clamp(0px, ${tick}%, calc(100% - 1px))` }}
+            />
           ) : null}
         </span>
         <span
           className={cn(
-            "inline-flex shrink-0 items-center gap-0.5 font-medium tabular-nums",
+            "shrink-0 font-medium tabular-nums",
             limitValueColor(tone),
             tone && "light:brightness-85",
           )}
         >
-          {ahead ? <TrendingUpIcon className="size-3" aria-hidden /> : null}
           {displayed}%
         </span>
       </TooltipTrigger>

@@ -1,13 +1,14 @@
 import { useGT } from "gt-react";
 import { CircleAlertIcon, Clock3Icon, MailIcon, PlayIcon } from "lucide-react";
 import { Toggle, ToggleGroup } from "../components/ui/toggle-group";
+import { cn } from "../lib/utils";
 import "./focusBar.css";
 
 const filters = [
-  { key: "attention", Icon: CircleAlertIcon, color: "text-warning-foreground" },
-  { key: "running", Icon: PlayIcon, color: "text-success-foreground" },
-  { key: "unread", Icon: MailIcon, color: "text-info-foreground" },
-  { key: "waiting", Icon: Clock3Icon, color: "text-secondary-label" },
+  { key: "attention", Icon: CircleAlertIcon },
+  { key: "running", Icon: PlayIcon },
+  { key: "unread", Icon: MailIcon },
+  { key: "waiting", Icon: Clock3Icon },
 ] as const;
 
 export type FocusFilter = (typeof filters)[number]["key"];
@@ -39,18 +40,24 @@ export function FocusBar({
       <ToggleGroup
         variant="default"
         size="compact"
-        className={visible.length > 2 ? "w-full *:flex-auto *:shrink" : "max-w-full *:shrink"}
+        className="max-w-full *:shrink"
         aria-label={gt`Activity`}
         value={selected && selected !== "all" ? [selected] : []}
         onValueChange={(next) => onSelect(filters.find(({ key }) => key === next[0])?.key ?? null)}
       >
-        {visible.map(({ key, Icon, color }) => {
+        {visible.map(({ key, Icon }) => {
           const count = counts[key];
           const description = labels[key] + " " + count;
           return (
-            <Toggle key={key} value={key} aria-label={description} title={description}>
+            <Toggle
+              key={key}
+              value={key}
+              aria-label={description}
+              title={description}
+              variant="pill"
+            >
               <span className="flex min-w-0 items-center gap-1.5 text-xs">
-                <span className={color}>
+                <span className="text-muted-foreground">
                   <Icon aria-hidden className="size-3.5 opacity-100" />
                 </span>
                 <span data-lite-focus-label="" className="truncate text-secondary-label">
@@ -62,7 +69,14 @@ export function FocusBar({
                         ? gt`Unread`
                         : labels[key]}
                 </span>
-                <span className="tabular-nums">{count}</span>
+                <span
+                  className={cn(
+                    "font-medium tabular-nums",
+                    key === "attention" ? "text-warning-foreground" : "text-foreground",
+                  )}
+                >
+                  {count}
+                </span>
               </span>
             </Toggle>
           );
