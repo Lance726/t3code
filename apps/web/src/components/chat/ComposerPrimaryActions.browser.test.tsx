@@ -231,3 +231,27 @@ it("previews the action the held modifier selects after paste resets shortcut st
   await act(() => window.dispatchEvent(new KeyboardEvent("keyup", { key })));
   expect(send()).toHaveAccessibleName("Steer message");
 });
+
+it("labels the running send action and keeps the normal action when idle", async () => {
+  const props = { ...setup(), hasSendableContent: true };
+  const view = (isRunning: boolean, followUpBehavior: "queue" | "steer") => (
+    <div className="@container/composer-surface w-160">
+      <ComposerPrimaryActions
+        {...props}
+        isRunning={isRunning}
+        followUpBehavior={followUpBehavior}
+      />
+    </div>
+  );
+  await using screen = await render(view(true, "queue"));
+  await expect
+    .element(screen.getByRole("button", { name: "Queue message" }).getByText("Queue"))
+    .toBeVisible();
+  await screen.rerender(view(true, "steer"));
+  await expect
+    .element(screen.getByRole("button", { name: "Steer message" }).getByText("Steer"))
+    .toBeVisible();
+  await screen.rerender(view(false, "queue"));
+  await expect.element(screen.getByRole("button", { name: "Submit message" })).toBeVisible();
+  await expect.element(screen.getByText("Queue", { exact: true })).not.toBeInTheDocument();
+});
