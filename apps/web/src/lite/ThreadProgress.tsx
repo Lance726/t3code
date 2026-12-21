@@ -62,16 +62,20 @@ export function ThreadProgress({
     // An unawaited background command might be a dev server from an earlier run.
     const task = thread.pendingBackgroundTasks.find((task) => task.awaited);
     if (task?.kind === "command") return m(msg("Waiting on a command"));
-    if (task?.kind === "monitor") return m(msg("Waiting on a monitor"));
+    if (task?.kind === "monitor") {
+      return { text: gt`Monitoring`, tooltip: m(msg("Waiting on a monitor")) };
+    }
     if (task || runtime?.status === "waiting" || runtime?.status === "idle")
       return m(msg("Waiting"));
     return null;
   })();
   const startedAt = label === null ? resolveThreadWorkingStartedAt(thread) : null;
-  const text = label ?? gt`Running`;
+  const display = label ?? gt`Running`;
+  const text = typeof display === "string" ? display : display.text;
+  const tooltip = typeof display === "string" ? display : display.tooltip;
   const start = startedAt ? Date.parse(startedAt) : null;
   return (
-    <SharedTooltipTrigger render={<span className="block truncate tabular-nums" />} label={text}>
+    <SharedTooltipTrigger render={<span className="block truncate tabular-nums" />} label={tooltip}>
       {start === null ? (
         text
       ) : (

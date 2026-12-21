@@ -123,7 +123,7 @@
           }
         }
         > div.overflow-x-clip > span[aria-hidden].pointer-events-none,
-        > div.overflow-x-clip > span[role="img"][aria-label] {
+        > div.overflow-x-clip > span[role="img"][aria-label]:not(.lite-check) {
           visibility: var(--lite-traits, visible);
         }
       }
@@ -185,6 +185,7 @@
   }
 }
 .lite-check[data-state="review"] {
+  max-width: min(8rem, 60%);
   color: var(--secondary-label);
 }
 .lite-check[data-state="attention"] {
