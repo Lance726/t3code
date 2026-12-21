@@ -8,6 +8,31 @@
   margin-inline: 0;
 }
 
+[data-lite-focus-bar] [data-slot="toggle-group"] {
+  gap: 0.375rem;
+}
+
+[data-lite-focus-bar] [data-slot="toggle"] {
+  padding-inline: 0.625rem;
+}
+
+[data-lite-focus-bar] [data-slot="toggle"]::before {
+  border-radius: 9999px;
+}
+
+/* Hover and pressed keep the toggle's own states. */
+[data-lite-focus-bar] [data-slot="toggle"]:not(:hover, [data-pressed]) {
+  background: rgb(0 0 0 / 4%);
+}
+
+.dark [data-lite-focus-bar] [data-slot="toggle"]:not(:hover, [data-pressed]) {
+  background: rgb(255 255 255 / 6%);
+}
+
+.dark [data-lite-focus-bar] [data-slot="toggle"][data-pressed] {
+  background: rgb(255 255 255 / 16%);
+}
+
 [data-lite-focus-label] {
   display: none;
 }
@@ -16,19 +41,19 @@
   display: inline;
 }
 
-@container lite-focus (width >= 210px) {
+@container lite-focus (width >= 212px) {
   [data-lite-focus-bar][data-count="2"] [data-lite-focus-label] {
     display: inline;
   }
 }
 
-@container lite-focus (width >= 326px) {
+@container lite-focus (width >= 316px) {
   [data-lite-focus-bar][data-count="3"] [data-lite-focus-label] {
     display: inline;
   }
 }
 
-@container lite-focus (width >= 404px) {
+@container lite-focus (width >= 424px) {
   [data-lite-focus-label] {
     display: inline;
   }
