@@ -13449,5 +13449,8 @@
   "f36638159d238d6c": "Wichtig-Markierung konnte nicht aktualisiert werden",
   "5f843eb35a7d59f1": ["Wichtig: ", ["count"]],
   "c3c89f3615cb90a9": "Wichtig-Markierung entfernen",
-  "27929b5fd41b18ff": "Als wichtig markieren"
+  "27929b5fd41b18ff": "Als wichtig markieren",
+  "f872109f1b237c8f": "Diese Nachricht jetzt in einem Nebenchat starten",
+  "6285d7b66bcd26a7": "Die Nachricht konnte nicht aus der Warteschlange genommen werden.",
+  "e9e231cd46eff7b4": ["Jetzt in einem Nebenchat starten (", ["shortcut"], ")"]
 }

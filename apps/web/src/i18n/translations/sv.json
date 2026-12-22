@@ -12935,5 +12935,8 @@
   "f36638159d238d6c": "Det gick inte att uppdatera viktigmarkeringen",
   "5f843eb35a7d59f1": ["Viktiga: ", ["count"]],
   "c3c89f3615cb90a9": "Ta bort viktigmarkering",
-  "27929b5fd41b18ff": "Markera som viktig"
+  "27929b5fd41b18ff": "Markera som viktig",
+  "f872109f1b237c8f": "Starta det här meddelandet i en sidochatt nu",
+  "6285d7b66bcd26a7": "Meddelandet kunde inte tas bort från kön.",
+  "e9e231cd46eff7b4": ["Starta i en sidochatt nu (", ["shortcut"], ")"]
 }

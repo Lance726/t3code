@@ -13254,5 +13254,8 @@
   "f36638159d238d6c": "Impossible de mettre à jour le marquage important",
   "5f843eb35a7d59f1": ["Importants : ", ["count"]],
   "c3c89f3615cb90a9": "Retirer le marquage important",
-  "27929b5fd41b18ff": "Marquer comme important"
+  "27929b5fd41b18ff": "Marquer comme important",
+  "f872109f1b237c8f": "Lancer ce message maintenant dans une discussion annexe",
+  "6285d7b66bcd26a7": "Impossible de retirer le message de la file d’attente.",
+  "e9e231cd46eff7b4": ["Lancer maintenant dans une discussion annexe (", ["shortcut"], ")"]
 }

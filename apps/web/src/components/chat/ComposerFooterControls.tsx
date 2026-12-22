@@ -214,6 +214,7 @@ export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryA
   followUpBehavior: "queue" | "steer";
   canSteer: boolean;
   alternateShortcutLabel: string | null;
+  onSendToSideChat?: (() => void) | undefined;
   stopShortcutLabel?: string | null;
   voiceInputActive?: boolean;
   isSendBusy: boolean;
@@ -246,6 +247,7 @@ export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryA
         followUpBehavior={props.followUpBehavior}
         canSteer={props.canSteer}
         alternateShortcutLabel={props.alternateShortcutLabel}
+        onSendToSideChat={props.onSendToSideChat}
         stopShortcutLabel={props.stopShortcutLabel ?? null}
         voiceInputActive={props.voiceInputActive ?? false}
         isSendBusy={props.isSendBusy}

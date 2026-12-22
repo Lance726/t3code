@@ -42,6 +42,11 @@ export type SideChatMessage = Pick<
   readonly titleSeed: string;
   readonly draftAttachments: ReadonlyArray<{ readonly id: string }>;
   readonly modelSelection?: ModelSelection;
+  /**
+   * Takes the message from where it waits, right before the side chat gets it. Resolving false
+   * keeps it there and starts nothing.
+   */
+  readonly claim?: () => Promise<boolean>;
 };
 
 /** What a new side chat starts with: a message it sends, or a prompt left unsent in its composer. */
@@ -92,7 +97,9 @@ export function useSideChat(input: {
     const { runtimeMode, modelSelection: composerModel } = input.readSettings();
     const readShell = (targetThreadId: ThreadId) =>
       readThreadShell(scopeThreadRef(threadRef.environmentId, targetThreadId));
-    const turnKey = message === undefined ? undefined : sideChatTurnKey(message);
+    // A claimed message settles below: once it left its queue, no retry can find it there.
+    const turnKey =
+      message === undefined || message.claim ? undefined : sideChatTurnKey(message);
     const reused = reuseUnconfirmed
       ? unconfirmedForks.readReusable(threadRef, readShell, turnKey)
       : null;
@@ -186,12 +193,23 @@ export function useSideChat(input: {
         titleSeed,
         draftAttachments: _draftAttachments,
         modelSelection = composerModel,
+        claim,
         ...turnMessage
       } = message;
+      if (claim && !(await claim())) {
+        discard();
+        return false;
+      }
       const turnId = CommandId.make(randomUUID());
       const messageId = newMessageId();
 
-      unconfirmedForks.write(threadRef, { targetThreadId, commandId: turnId, messageId }, turnKey);
+      if (turnKey !== undefined) {
+        unconfirmedForks.write(
+          threadRef,
+          { targetThreadId, commandId: turnId, messageId },
+          turnKey,
+        );
+      }
       const turn = await startThreadTurn({
         environmentId: threadRef.environmentId,
         input: {
@@ -206,7 +224,17 @@ export function useSideChat(input: {
           resendAfterSocketLoss: false,
         },
       });
-      if (turn._tag === "Failure") {
+      if (turn._tag === "Failure" && claim && isAtomCommandOutcomeUnknown(turn)) {
+        // The caller queues a refused message again, which could run this one twice.
+        const confirmed = await confirmSideChatTurn({
+          environmentId: targetRef.environmentId,
+          input: { threadId: targetThreadId, messageId },
+        });
+        if (confirmed._tag === "Failure" || !confirmed.value) {
+          useComposerDraftStore.getState().setPrompt(targetRef, message.text);
+          input.onError(m(SIDE_CHAT_UNCONFIRMED));
+        }
+      } else if (turn._tag === "Failure") {
         if (!isAtomCommandOutcomeUnknown(turn)) {
           unconfirmedForks.clear(threadRef, turnId, turnKey);
           discard();

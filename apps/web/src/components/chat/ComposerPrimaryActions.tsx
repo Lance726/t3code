@@ -16,6 +16,7 @@ import {
   PlayIcon,
   CornerUpRightIcon,
   ListPlusIcon,
+  MessagesSquareIcon,
 } from "lucide-react";
 import { useEnvironmentIdentificationMode } from "~/hooks/useSettings";
 import { useStableCallback } from "~/hooks/useStableCallback";
@@ -29,6 +30,8 @@ import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { SIDE_CHAT_SHORTCUT } from "../../composer-logic";
+import { formatShortcutLabel } from "../../keybindings";
 import {
   alternateComposerDispatchAction,
   resolveComposerDispatchMode,
@@ -54,6 +57,8 @@ interface ComposerPrimaryActionsProps {
   followUpBehavior?: "queue" | "steer";
   canSteer?: boolean;
   alternateShortcutLabel?: string | null;
+  /** Set while a side chat can take the draft instead of the running turn. */
+  onSendToSideChat?: (() => void) | undefined;
   stopShortcutLabel?: string | null;
   /** Dictation is running; Send finishes it and submits once the transcript lands. */
   voiceInputActive?: boolean;
@@ -280,6 +285,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   followUpBehavior = "steer",
   canSteer = true,
   alternateShortcutLabel = null,
+  onSendToSideChat,
   stopShortcutLabel = null,
   voiceInputActive = false,
   isSendBusy,
@@ -589,10 +595,32 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
       <TooltipPopup>{submitTooltip}</TooltipPopup>
     </Tooltip>
   );
+  const sideChat =
+    showMode && onSendToSideChat ? (
+      <SharedTooltipTrigger
+        render={
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={gt`Side chat`}
+            {...pointerFocusProps}
+            disabled={isSendDisabled || isEnvironmentUnavailable}
+            onClick={onSendToSideChat}
+          />
+        }
+        label={gt`Start in a side chat now (${{ shortcut: formatShortcutLabel(SIDE_CHAT_SHORTCUT) }})`}
+      >
+        <MessagesSquareIcon />
+        <span aria-hidden className="hidden @min-[520px]/composer-surface:inline">
+          {gt`Side chat`}
+        </span>
+      </SharedTooltipTrigger>
+    ) : null;
   if (compactTokens === null || hideCompactToggle) {
     return withStopButton(
       <>
         {children}
+        {sideChat}
         {submit}
       </>,
     );

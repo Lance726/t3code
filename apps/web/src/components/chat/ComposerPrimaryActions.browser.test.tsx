@@ -234,10 +234,12 @@ it("previews the action the held modifier selects after paste resets shortcut st
 
 it("labels the running send action and keeps the normal action when idle", async () => {
   const props = { ...setup(), hasSendableContent: true };
+  const onSendToSideChat = vi.fn();
   const view = (isRunning: boolean, followUpBehavior: "queue" | "steer") => (
     <div className="@container/composer-surface w-160">
       <ComposerPrimaryActions
         {...props}
+        onSendToSideChat={onSendToSideChat}
         isRunning={isRunning}
         followUpBehavior={followUpBehavior}
       />
@@ -247,6 +249,10 @@ it("labels the running send action and keeps the normal action when idle", async
   await expect
     .element(screen.getByRole("button", { name: "Queue message" }).getByText("Queue"))
     .toBeVisible();
+  const sideChat = screen.getByRole("button", { name: "Side chat" });
+  await sideChat.click();
+  expect(onSendToSideChat).toHaveBeenCalledOnce();
+  expect(props.onSubmitMessage).not.toHaveBeenCalled();
   await screen.rerender(view(true, "steer"));
   await expect
     .element(screen.getByRole("button", { name: "Steer message" }).getByText("Steer"))
@@ -254,4 +260,5 @@ it("labels the running send action and keeps the normal action when idle", async
   await screen.rerender(view(false, "queue"));
   await expect.element(screen.getByRole("button", { name: "Submit message" })).toBeVisible();
   await expect.element(screen.getByText("Queue", { exact: true })).not.toBeInTheDocument();
+  await expect.element(sideChat).not.toBeInTheDocument();
 });

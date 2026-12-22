@@ -14009,5 +14009,8 @@
   "f36638159d238d6c": "Nie udało się zaktualizować oznaczenia ważności",
   "5f843eb35a7d59f1": ["Ważne: ", ["count"]],
   "c3c89f3615cb90a9": "Usuń oznaczenie ważności",
-  "27929b5fd41b18ff": "Oznacz jako ważne"
+  "27929b5fd41b18ff": "Oznacz jako ważne",
+  "f872109f1b237c8f": "Rozpocznij tę wiadomość teraz w czacie bocznym",
+  "6285d7b66bcd26a7": "Nie udało się wyjąć wiadomości z kolejki.",
+  "e9e231cd46eff7b4": ["Rozpocznij teraz w czacie bocznym (", ["shortcut"], ")"]
 }

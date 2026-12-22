@@ -13155,5 +13155,8 @@
   "f36638159d238d6c": "Não foi possível atualizar a marcação de importante",
   "5f843eb35a7d59f1": ["Importantes: ", ["count"]],
   "c3c89f3615cb90a9": "Desmarcar como importante",
-  "27929b5fd41b18ff": "Marcar como importante"
+  "27929b5fd41b18ff": "Marcar como importante",
+  "f872109f1b237c8f": "Iniciar esta mensagem agora em um chat paralelo",
+  "6285d7b66bcd26a7": "Não foi possível tirar a mensagem da fila.",
+  "e9e231cd46eff7b4": ["Iniciar agora em um chat paralelo (", ["shortcut"], ")"]
 }

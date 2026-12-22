@@ -13195,5 +13195,8 @@
   "f36638159d238d6c": "No se pudo actualizar la marca de importante",
   "5f843eb35a7d59f1": ["Importantes: ", ["count"]],
   "c3c89f3615cb90a9": "Quitar marca de importante",
-  "27929b5fd41b18ff": "Marcar como importante"
+  "27929b5fd41b18ff": "Marcar como importante",
+  "f872109f1b237c8f": "Iniciar este mensaje ahora en un chat lateral",
+  "6285d7b66bcd26a7": "No se pudo sacar el mensaje de la cola.",
+  "e9e231cd46eff7b4": ["Iniciar ahora en un chat lateral (", ["shortcut"], ")"]
 }
