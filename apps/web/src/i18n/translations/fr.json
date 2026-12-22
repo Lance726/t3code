@@ -13250,5 +13250,9 @@
   "4f46e7ff1e98cfd0": "Fils récents",
   "0f9ee33c83dbc5da": "Ajouter au tour",
   "1149bee60f314b76": "Placer en tête",
-  "f657d8e63da15324": "Surveillance"
+  "f657d8e63da15324": "Surveillance",
+  "f36638159d238d6c": "Impossible de mettre à jour le marquage important",
+  "5f843eb35a7d59f1": ["Importants : ", ["count"]],
+  "c3c89f3615cb90a9": "Retirer le marquage important",
+  "27929b5fd41b18ff": "Marquer comme important"
 }

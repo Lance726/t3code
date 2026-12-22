@@ -7,6 +7,7 @@ import type {
   ReorderPinnedThreadInput,
   SetThreadAutoSettleInput,
   SetThreadGroupInput,
+  SetThreadTagInput,
   SnoozeThreadInput,
   UnsettleThreadInput,
   UpdateThreadMetadataInput,
@@ -121,6 +122,13 @@ export const reorderPin =
 export const reorderActive =
   (input: Pick<ReorderActiveThreadInput, "orderKey">): ThreadShellUpdate =>
   (thread, now) => ({ ...thread, activeOrderKey: input.orderKey, activeOrderAt: now });
+
+export const setTag =
+  ({ tag, tagged }: Pick<SetThreadTagInput, "tag" | "tagged">): ThreadShellUpdate =>
+  (thread) => {
+    const others = (thread.tags ?? []).filter((current) => current !== tag);
+    return { ...thread, tags: tagged ? [...others, tag] : others };
+  };
 
 // Shown at once, so a composer that releases its accepted pick keeps showing it.
 export const setModelSelection =

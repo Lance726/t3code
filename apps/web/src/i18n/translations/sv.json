@@ -12931,5 +12931,9 @@
   "4f46e7ff1e98cfd0": "Senaste trådar",
   "0f9ee33c83dbc5da": "Lägg till nu",
   "1149bee60f314b76": "Flytta först",
-  "f657d8e63da15324": "Bevakar"
+  "f657d8e63da15324": "Bevakar",
+  "f36638159d238d6c": "Det gick inte att uppdatera viktigmarkeringen",
+  "5f843eb35a7d59f1": ["Viktiga: ", ["count"]],
+  "c3c89f3615cb90a9": "Ta bort viktigmarkering",
+  "27929b5fd41b18ff": "Markera som viktig"
 }

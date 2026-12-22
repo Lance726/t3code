@@ -13445,5 +13445,9 @@
   "4f46e7ff1e98cfd0": "Letzte Threads",
   "0f9ee33c83dbc5da": "Jetzt einsteuern",
   "1149bee60f314b76": "Nach vorne",
-  "f657d8e63da15324": "Überwachung"
+  "f657d8e63da15324": "Überwachung",
+  "f36638159d238d6c": "Wichtig-Markierung konnte nicht aktualisiert werden",
+  "5f843eb35a7d59f1": ["Wichtig: ", ["count"]],
+  "c3c89f3615cb90a9": "Wichtig-Markierung entfernen",
+  "27929b5fd41b18ff": "Als wichtig markieren"
 }

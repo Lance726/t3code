@@ -12,6 +12,10 @@
     .lite-provider {
       opacity: 0.8 !important;
     }
+    .lite-important > svg {
+      color: var(--sidebar-foreground) !important;
+      opacity: 1 !important;
+    }
     .lite-outline {
       --lite-indent: clamp(15px, 5cqi, 21px);
       > span[aria-hidden] {
@@ -85,6 +89,13 @@
             line-height: 18px !important;
             font-weight: 500 !important;
             text-wrap: pretty !important;
+          }
+          > .lite-important {
+            align-self: flex-start;
+            height: 18px;
+          }
+          > .lite-important + span[dir] {
+            font-weight: 600 !important;
           }
         }
 
@@ -240,6 +251,28 @@
   }
 }
 
+.lite-important {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--sidebar-foreground);
+  > svg {
+    width: 12px;
+    height: 12px;
+    fill: currentColor;
+  }
+}
+.line-clamp-2 > .lite-important {
+  margin-inline-end: 5px;
+  vertical-align: -1px;
+}
+.lite-inbox-row .line-clamp-2:has(> .lite-important) {
+  font-weight: 600;
+}
 .lite-follow {
   display: none;
 }

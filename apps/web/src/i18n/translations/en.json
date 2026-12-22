@@ -12657,5 +12657,9 @@
   "4f46e7ff1e98cfd0": "Recent threads",
   "0f9ee33c83dbc5da": "Steer now",
   "1149bee60f314b76": "Move to front",
-  "f657d8e63da15324": "Monitoring"
+  "f657d8e63da15324": "Monitoring",
+  "f36638159d238d6c": "Failed to update important mark",
+  "5f843eb35a7d59f1": ["Important: ", ["count"]],
+  "c3c89f3615cb90a9": "Unmark important",
+  "27929b5fd41b18ff": "Mark important"
 }

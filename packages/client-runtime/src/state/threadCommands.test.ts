@@ -389,6 +389,7 @@ describe("remote thread lifecycle commands", () => {
     ["reorderActive", { orderKey: "b" }, { activeOrderKey: "b" }],
     // Hidden, not deleted: `deletedAt` closes the open thread, and the server can still refuse.
     ["delete", {}, { archivedAt: expect.any(Object), deletedAt: null }],
+    ["setTag", { tag: "a", tagged: true }, { tags: ["a"] }],
   ] as const;
 
   it.effect.each(actions)(
@@ -426,6 +427,8 @@ describe("remote thread lifecycle commands", () => {
                 enabled: false,
                 orderKey: "a",
                 snoozedUntil: "2099-01-01T00:00:00.000Z",
+                tag: "a",
+                tagged: true,
                 ...input,
               },
             }),

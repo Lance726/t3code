@@ -13151,5 +13151,9 @@
   "4f46e7ff1e98cfd0": "Conversas recentes",
   "0f9ee33c83dbc5da": "Adicionar agora",
   "1149bee60f314b76": "Mover para o início",
-  "f657d8e63da15324": "Monitorando"
+  "f657d8e63da15324": "Monitorando",
+  "f36638159d238d6c": "Não foi possível atualizar a marcação de importante",
+  "5f843eb35a7d59f1": ["Importantes: ", ["count"]],
+  "c3c89f3615cb90a9": "Desmarcar como importante",
+  "27929b5fd41b18ff": "Marcar como importante"
 }
