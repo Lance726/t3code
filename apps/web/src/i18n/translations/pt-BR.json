@@ -13158,5 +13158,6 @@
   "27929b5fd41b18ff": "Marcar como importante",
   "f872109f1b237c8f": "Iniciar esta mensagem agora em um chat paralelo",
   "6285d7b66bcd26a7": "Não foi possível tirar a mensagem da fila.",
-  "e9e231cd46eff7b4": ["Iniciar agora em um chat paralelo (", ["shortcut"], ")"]
+  "e9e231cd46eff7b4": ["Iniciar agora em um chat paralelo (", ["shortcut"], ")"],
+  "5ae687020be6ec8a": "Escolher um modelo e iniciar um chat paralelo"
 }

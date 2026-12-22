@@ -13257,5 +13257,6 @@
   "27929b5fd41b18ff": "Marquer comme important",
   "f872109f1b237c8f": "Lancer ce message maintenant dans une discussion annexe",
   "6285d7b66bcd26a7": "Impossible de retirer le message de la file d’attente.",
-  "e9e231cd46eff7b4": ["Lancer maintenant dans une discussion annexe (", ["shortcut"], ")"]
+  "e9e231cd46eff7b4": ["Lancer maintenant dans une discussion annexe (", ["shortcut"], ")"],
+  "5ae687020be6ec8a": "Choisir un modèle et lancer une discussion annexe"
 }

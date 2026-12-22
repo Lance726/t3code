@@ -3,6 +3,7 @@ import type { ClientSettings } from "@t3tools/contracts/settings";
 import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { KeybindingShortcut, ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { composerRequiresModifier } from "@t3tools/client-runtime/composer-shortcut-context";
 import type { ComposerPathSearchTarget } from "@t3tools/client-runtime/state/threads";
 import {
@@ -35,7 +36,14 @@ export type ComposerSlashCommand =
   | "clear"
   | "fork"
   | "wrapped";
-export type ComposerSubmissionIntent = "foreground" | "background" | "next" | "alternate" | "side";
+export type ComposerSubmissionIntent =
+  | "foreground"
+  | "background"
+  | "next"
+  | "alternate"
+  | "side"
+  /** A side chat with its own model; the composer keeps the thread's. */
+  | { readonly sideChatModel: ModelSelection };
 
 /** Past a space, an `@` search that no name fits may be prose, so it shows no menu and owns no keys. */
 export function isComposerMenuShown(trigger: ComposerTrigger | null, itemCount: number): boolean {

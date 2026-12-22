@@ -21,6 +21,7 @@ import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineToke
 import type { EnvironmentId, MessageId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ChatAttachment as ContractChatAttachment } from "@t3tools/contracts/chatAttachment";
 import type { KeybindingShortcut } from "@t3tools/contracts/keybindings";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { parseGoalCommand } from "@t3tools/contracts/orchestrationV2";
 import { resolveUserMessagePresentation } from "@t3tools/client-runtime/user-message";
 import { Link } from "@tanstack/react-router";
@@ -54,6 +55,7 @@ import { trimMessageText } from "@t3tools/shared/model";
 import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
 import { formatShortcutLabel } from "../../keybindings";
 import { Button, InlineButton } from "../ui/button";
+import { Group } from "../ui/group";
 import { toastManager } from "../ui/toast";
 
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -63,6 +65,7 @@ import { GuestMessageName } from "./guestMessageStyle";
 import { ModelMentionChip } from "./ModelMentionChip";
 import { TimelineRowTimestamp } from "./TimelineRowParts";
 import type { SideChatMessage } from "./useSideChat";
+import { SideChatModelPicker, type SideChatModels } from "../../lite/SideChatModelPicker";
 import { FoldedMessageHeader, useScheduledTaskTitle } from "./TimelineUserMessageRow";
 import { buildExpandedImagePreview, type ExpandedImagePreview } from "./ExpandedImagePreview";
 
@@ -113,6 +116,7 @@ export function QueuedRunsControl({
   readonly editBlockedReason: string | null;
   /** Starts a side chat with a queued message, or undefined where none can start. */
   readonly onSideChat?: ((message: SideChatMessage) => Promise<boolean>) | undefined;
+  readonly sideChatModels?: SideChatModels;
   readonly onEditQueuedRun: (request: EditQueuedRunRequest) => void;
   readonly onCancelEdit: () => void;
   readonly timestampFormat: TimestampFormat;
@@ -179,6 +183,7 @@ export function QueuedRunsControl({
         !queued[serverIndex]!.startsOwnTurn &&
         message !== undefined &&
         resolveUserMessagePresentation(message).attribution === null,
+      modelSelection: run.modelSelection,
       attachments,
       thumbnails: attachments.filter(isImageAttachment).map<ChatImageAttachment>((attachment) => {
         const previewUrl = queuedImageUrlById.get(attachment.id);
@@ -201,6 +206,7 @@ export function QueuedRunsControl({
       text: message.text,
       editable: true,
       movable: false,
+      modelSelection: undefined,
       attachments: [] as ReadonlyArray<ContractChatAttachment>,
       thumbnails: (message.attachments ?? []).filter(isImageAttachment),
       pending: true,
@@ -294,7 +300,7 @@ export function QueuedRunsControl({
     setBusyRunId(null);
   };
 
-  const moveToSideChat = async (runId: RunId) => {
+  const moveToSideChat = async (runId: RunId, modelSelection?: ModelSelection) => {
     const entry = queued.find(({ run }) => run.id === runId);
     if (!entry || !props.onSideChat || !projection) return;
     const { thread } = projection;
@@ -308,7 +314,7 @@ export function QueuedRunsControl({
     const started = await props.onSideChat({
       ...message,
       titleSeed: deriveThreadTitleSeed({ ...message, fallbackLabels: [] }, messages),
-      modelSelection: entry.run.modelSelection,
+      modelSelection: modelSelection ?? entry.run.modelSelection,
       claim: async () => {
         const result = await claimQueuedRun({
           environmentId: props.environmentId,
@@ -505,22 +511,36 @@ export function QueuedRunsControl({
                 activeRun !== null &&
                 item.movable &&
                 !isEditing ? (
-                  <SharedTooltipTrigger
-                    render={
-                      <Button
-                        size="xs"
+                  <Group>
+                    <SharedTooltipTrigger
+                      render={
+                        <Button
+                          size="xs"
+                          variant="secondary"
+                          disabled={busyRunId !== null}
+                          onClick={() => {
+                            if (item.runId !== null) void moveToSideChat(item.runId);
+                          }}
+                        />
+                      }
+                      label={gt`Start this message in a side chat now`}
+                    >
+                      <MessagesSquareIcon />
+                      {gt`Side chat`}
+                    </SharedTooltipTrigger>
+                    {props.sideChatModels && item.modelSelection ? (
+                      <SideChatModelPicker
+                        models={props.sideChatModels}
+                        selection={item.modelSelection}
+                        size="icon-xs"
                         variant="secondary"
                         disabled={busyRunId !== null}
-                        onClick={() => {
-                          if (item.runId !== null) void moveToSideChat(item.runId);
+                        onPick={(selection) => {
+                          if (item.runId !== null) void moveToSideChat(item.runId, selection);
                         }}
                       />
-                    }
-                    label={gt`Start this message in a side chat now`}
-                  >
-                    <MessagesSquareIcon />
-                    {gt`Side chat`}
-                  </SharedTooltipTrigger>
+                    ) : null}
+                  </Group>
                 ) : null}
                 {props.canOperateThread &&
                 canSendRun(item.startsOwnTurn, item.stopBlocksPromotion) &&

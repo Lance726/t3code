@@ -540,7 +540,9 @@ export function useComposerSend(input: ComposerSendInput) {
     const sideChatCommand =
       sendCtx && !directAnnotation && !queuedRunEdit.isEditing
         ? (parseSideChatCommand(promptAtSend) ??
-          (submissionIntent === "side" ? { prompt: promptAtSend } : null))
+          (submissionIntent === "side" || typeof submissionIntent === "object"
+            ? { prompt: promptAtSend }
+            : null))
         : null;
     const answeringQuestion =
       Boolean(activePendingUserInput) && sendCtx?.answeringPendingUserInput !== false;
@@ -790,6 +792,9 @@ export function useComposerSend(input: ComposerSendInput) {
             }),
           }),
           titleSeed: deriveComposerSendTitle(snapshot, m),
+          ...(typeof submissionIntent === "object"
+            ? { modelSelection: submissionIntent.sideChatModel }
+            : {}),
         });
       }).finally(() => {
         sendInFlightRef.current = false;

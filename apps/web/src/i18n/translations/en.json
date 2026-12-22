@@ -12664,5 +12664,6 @@
   "27929b5fd41b18ff": "Mark important",
   "f872109f1b237c8f": "Start this message in a side chat now",
   "6285d7b66bcd26a7": "The message could not be taken out of the queue.",
-  "e9e231cd46eff7b4": ["Start in a side chat now (", ["shortcut"], ")"]
+  "e9e231cd46eff7b4": ["Start in a side chat now (", ["shortcut"], ")"],
+  "5ae687020be6ec8a": "Choose a model and start a side chat"
 }

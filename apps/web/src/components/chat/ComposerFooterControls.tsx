@@ -215,6 +215,7 @@ export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryA
   canSteer: boolean;
   alternateShortcutLabel: string | null;
   onSendToSideChat?: (() => void) | undefined;
+  sideChatModelPicker?: React.ReactNode;
   stopShortcutLabel?: string | null;
   voiceInputActive?: boolean;
   isSendBusy: boolean;
@@ -248,6 +249,7 @@ export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryA
         canSteer={props.canSteer}
         alternateShortcutLabel={props.alternateShortcutLabel}
         onSendToSideChat={props.onSendToSideChat}
+        sideChatModelPicker={props.sideChatModelPicker}
         stopShortcutLabel={props.stopShortcutLabel ?? null}
         voiceInputActive={props.voiceInputActive ?? false}
         isSendBusy={props.isSendBusy}

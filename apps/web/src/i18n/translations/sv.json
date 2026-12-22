@@ -12938,5 +12938,6 @@
   "27929b5fd41b18ff": "Markera som viktig",
   "f872109f1b237c8f": "Starta det här meddelandet i en sidochatt nu",
   "6285d7b66bcd26a7": "Meddelandet kunde inte tas bort från kön.",
-  "e9e231cd46eff7b4": ["Starta i en sidochatt nu (", ["shortcut"], ")"]
+  "e9e231cd46eff7b4": ["Starta i en sidochatt nu (", ["shortcut"], ")"],
+  "5ae687020be6ec8a": "Välj en modell och starta en sidochatt"
 }

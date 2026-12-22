@@ -13452,5 +13452,6 @@
   "27929b5fd41b18ff": "Als wichtig markieren",
   "f872109f1b237c8f": "Diese Nachricht jetzt in einem Nebenchat starten",
   "6285d7b66bcd26a7": "Die Nachricht konnte nicht aus der Warteschlange genommen werden.",
-  "e9e231cd46eff7b4": ["Jetzt in einem Nebenchat starten (", ["shortcut"], ")"]
+  "e9e231cd46eff7b4": ["Jetzt in einem Nebenchat starten (", ["shortcut"], ")"],
+  "5ae687020be6ec8a": "Modell wählen und Nebenchat starten"
 }
