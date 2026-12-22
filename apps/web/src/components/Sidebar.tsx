@@ -244,6 +244,7 @@ import { deriveProviderEntriesByEnvironment } from "../providerInstances";
 import type { FocusFilter } from "../lite/FocusBar";
 import { IMPORTANT_TAG, importantFirst, isImportant } from "../lite/important";
 import {
+  BranchFamily,
   ActivityFilters,
   ActivityList,
   BranchToggle,
@@ -4190,12 +4191,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           }
                           sessionRows={
                             children && expanded ? (
-                              <SessionRows
-                                providers={childProviders}
-                                rows={children}
-                                active={routeThreadKey}
-                                onOpen={openRelated}
-                              />
+                              <>
+                                <BranchFamily thread={thread} />
+                                <SessionRows
+                                  providers={childProviders}
+                                  rows={children}
+                                  active={routeThreadKey}
+                                  onOpen={openRelated}
+                                />
+                              </>
                             ) : null
                           }
                           sortableId={threadKey}

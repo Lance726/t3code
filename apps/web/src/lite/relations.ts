@@ -37,7 +37,13 @@ export function launchedKeys(
 type Link = { readonly parent: string; readonly child: string };
 
 type Thread = EnvironmentThreadShell;
-export type Child = { key: string; thread: Thread; depth: number; shortcut?: boolean };
+export type Child = {
+  key: string;
+  thread: Thread;
+  depth: number;
+  shortcut?: boolean;
+  settled?: boolean;
+};
 export function keyOf(t: Thread) {
   return scopedThreadKey(scopeThreadRef(t.environmentId, t.id));
 }
@@ -93,24 +99,32 @@ export function indexThreads(
     )
       continue;
     const rows: Child[] = [];
+    const settledRows: Child[] = [];
     const pending = [{ key: root, depth: 0 }];
     while (pending.length) {
       const { key, depth } = pending.pop()!;
+      let settled = false;
       if (depth) {
         if (key === root || roots.has(key)) continue;
+        const thread = byKey.get(key)!;
+        settled = thread.settledOverride === "settled";
+        const row = settled ? { key, depth: 1, thread, settled } : { key, depth, thread };
+        const list = settled ? settledRows : rows;
         // A shortcut must not claim the original row or recursively duplicate its branch.
         if (shortcuts.has(key)) {
-          rows.push({ key, depth, thread: byKey.get(key)!, shortcut: true });
+          list.push({ ...row, shortcut: true });
           continue;
         }
         roots.set(key, root);
-        rows.push({ key, depth, thread: byKey.get(key)! });
+        list.push(row);
       }
       const next = children.get(key);
       if (next)
         for (let i = next.length - 1; i >= 0; i--)
-          pending.push({ key: next[i]!, depth: depth + 1 });
+          // Open descendants of a settled thread take its place, since it moves to the settled list.
+          pending.push({ key: next[i]!, depth: settled ? depth : depth + 1 });
     }
+    rows.push(...settledRows);
     if (rows.length) branches.set(root, rows);
   }
   // A cycle or missing ancestor must never remove the last navigable row.

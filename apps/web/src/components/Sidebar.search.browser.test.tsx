@@ -16,6 +16,7 @@ import {
   installFakeEnvironment,
   threadWithHistory,
   type FakeDriver,
+  type FakeThread,
 } from "../../test/fakeEnvironment";
 import { render } from "../../test/render";
 
@@ -37,12 +38,15 @@ const storageKey = "t3code:thread-search-history:v1";
 
 // Mounts the whole app on the second thread with `history` as the saved recent searches.
 // Each test mounts its own app: one long flow overran the per-test timeout on slow CI runners.
-async function openSearchApp(history: ReadonlyArray<string> = []) {
+async function openSearchApp(
+  history: ReadonlyArray<string> = [],
+  children: ReadonlyArray<FakeThread> = [],
+) {
   await using stack = new AsyncDisposableStack();
   const searchHistory = useSearchQueryHistoryStore.getState();
   searchHistory.clear();
   for (const query of history) searchHistory.remember(query);
-  stack.use(installFakeEnvironment([first, second]));
+  stack.use(installFakeEnvironment([first, second, ...children]));
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
@@ -65,6 +69,7 @@ async function openSearchApp(history: ReadonlyArray<string> = []) {
   return {
     app: stack.move(),
     router,
+    screen,
     search: screen.getByRole("combobox", { name: "Search threads" }),
     results: screen.getByRole("listbox", { name: "Thread search results" }),
     recent: screen.getByRole("listbox", { name: "Recent searches" }),
@@ -183,4 +188,24 @@ it("opens Today from the sidebar without replacing the conversation in history",
   await vi.waitFor(() =>
     expect(router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${second.id}`),
   );
+});
+
+it("loads settled children the shell left out when their branch opens", async () => {
+  const open = { ...threadWithHistory("branch-open", 1), sideChatOf: first.id };
+  const settled = {
+    ...threadWithHistory("branch-settled", 1),
+    sideChatOf: first.id,
+    olderSettled: true as const,
+  };
+  const { app, screen } = await openSearchApp([], [open, settled]);
+  await using _app = app;
+  await screen.getByRole("button", { name: `Expand ${first.title}` }).click();
+  await expect.element(screen.getByText(open.title)).toBeVisible();
+  const list = screen.getByRole("button", { name: "Settled", exact: true });
+  await expect.element(list).toHaveAttribute("aria-expanded", "false");
+  await list.click();
+  await expect.element(screen.getByText(settled.title)).toBeVisible();
+  await expect
+    .element(screen.getByRole("button", { name: `Collapse ${first.title}` }))
+    .toHaveTextContent("1");
 });
