@@ -397,6 +397,7 @@ import {
 import type { ExpandedImagePreview } from "./chat/ExpandedImagePreview";
 import { ComposerContextUsage } from "../lite/ComposerContextUsage";
 import { ReviewControl } from "../lite/ReviewControl";
+import type { SideChatModels } from "../lite/SideChatModelPicker";
 import { ThreadDetailsPanel } from "./chat/ThreadDetailsPanel";
 import { NoActiveThreadState } from "./NoActiveThreadState";
 import {
@@ -3603,6 +3604,14 @@ export default function ChatView(props: ChatViewProps) {
     setPendingServerThreadStartFromOriginByThreadId,
     scheduleComposerFocus: scheduleComposerFocusStable,
   });
+  const sideChatModels: SideChatModels = {
+    environmentId,
+    workspaceCwd: gitCwd,
+    entries: providerInstanceEntries,
+    settings,
+    lockedProvider: modelPickerLockedProvider,
+    getModelDisabledReason,
+  };
   const { onResume, isResuming } = useComposerResume({
     environmentId,
     routeThreadKey,
@@ -3858,6 +3867,7 @@ export default function ChatView(props: ChatViewProps) {
           onSideChat={
             sideChat.available && sideChatDisabledReason === null ? sendSideChatStable : undefined
           }
+          sideChatModels={sideChatModels}
           onEditQueuedRun={queuedRunEdit.beginEdit}
           onCancelEdit={queuedRunEdit.cancelEdit}
           timestampFormat={timestampFormat}
@@ -4555,6 +4565,7 @@ export default function ChatView(props: ChatViewProps) {
                                 onToggleKeepFullHistory={toggleKeepFullHistoryStable}
                                 sideChatAvailable={sideChat.available}
                                 sideChatDisabledReason={sideChatDisabledReason}
+                                sideChatModels={sideChatModels}
                                 onForkLatest={onForkLatest}
                                 onFreshSession={
                                   freshSessionCommandAvailable ? armFreshSessionStable : undefined

@@ -26,6 +26,7 @@ import { cn, isMacPlatform } from "~/lib/utils";
 import { useShortcutModifierState } from "../../shortcutModifierState";
 import { StageBackdropButtonArt, useSidebarStageBackdropVariant } from "../SidebarStageBackdrop";
 import { Button } from "../ui/button";
+import { Group } from "../ui/group";
 import { Spinner } from "../ui/spinner";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -58,6 +59,8 @@ interface ComposerPrimaryActionsProps {
   alternateShortcutLabel?: string | null;
   /** Set while a side chat can take the draft instead of the running turn. */
   onSendToSideChat?: (() => void) | undefined;
+  /** Sits beside the side chat button and starts one with another model. */
+  sideChatModelPicker?: ReactNode;
   stopShortcutLabel?: string | null;
   /** Dictation is running; Send finishes it and submits once the transcript lands. */
   voiceInputActive?: boolean;
@@ -285,6 +288,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   canSteer = true,
   alternateShortcutLabel = null,
   onSendToSideChat,
+  sideChatModelPicker,
   stopShortcutLabel = null,
   voiceInputActive = false,
   isSendBusy,
@@ -564,24 +568,27 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   );
   const sideChat =
     showMode && onSendToSideChat ? (
-      <SharedTooltipTrigger
-        render={
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label={gt`Side chat`}
-            {...pointerFocusProps}
-            disabled={isSendDisabled || isEnvironmentUnavailable}
-            onClick={onSendToSideChat}
-          />
-        }
-        label={gt`Start in a side chat now (${{ shortcut: formatShortcutLabel(SIDE_CHAT_SHORTCUT) }})`}
-      >
-        <MessagesSquareIcon />
-        <span aria-hidden className="hidden @min-[520px]/composer-surface:inline">
-          {gt`Side chat`}
-        </span>
-      </SharedTooltipTrigger>
+      <Group>
+        <SharedTooltipTrigger
+          render={
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={gt`Side chat`}
+              {...pointerFocusProps}
+              disabled={isSendDisabled || isEnvironmentUnavailable}
+              onClick={onSendToSideChat}
+            />
+          }
+          label={gt`Start in a side chat now (${{ shortcut: formatShortcutLabel(SIDE_CHAT_SHORTCUT) }})`}
+        >
+          <MessagesSquareIcon />
+          <span aria-hidden className="hidden @min-[520px]/composer-surface:inline">
+            {gt`Side chat`}
+          </span>
+        </SharedTooltipTrigger>
+        {sideChatModelPicker}
+      </Group>
     ) : null;
   if (compactTokens === null || hideCompactToggle) {
     return withStopButton(

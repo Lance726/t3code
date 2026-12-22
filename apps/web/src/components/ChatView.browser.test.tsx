@@ -816,6 +816,31 @@ it("moves a queued message or the draft to a side chat while a turn runs", async
     threadId: (draftFork as { targetThreadId: string }).targetThreadId,
     text: "what is this?",
   });
+
+  // The arrow starts either one with another model and leaves the composer's alone.
+  const composerModel = page.getByRole("button", { name: "GPT-5.4" });
+  const arrows = page.getByRole("button", { name: "Choose a model and start a side chat" });
+  const pick = (name: RegExp) => page.getByRole("option", { name }).click();
+  const messagesSent = () => sent().filter(({ type }) => type === "message.dispatch");
+  const count = messagesSent().length;
+  await arrows.first().click();
+  await pick(/GPT-5\.4/);
+  await vi.waitFor(() => expect(messagesSent()).toHaveLength(count + 1));
+  expect(messagesSent().at(-1)).toMatchObject({
+    text: "Look at the review comments",
+    modelSelection: { instanceId: "codex", model: "gpt-5.4" },
+  });
+  await expect.element(move).toBeEnabled();
+  await userEvent.click(editor);
+  await insertText("and this?");
+  await arrows.last().click();
+  await pick(/GPT-5\.5/);
+  await vi.waitFor(() => expect(messagesSent()).toHaveLength(count + 2));
+  expect(messagesSent().at(-1)).toMatchObject({
+    text: "and this?",
+    modelSelection: { instanceId: "codex", model: "gpt-5.5" },
+  });
+  await expect.element(composerModel.first()).toBeVisible();
 });
 
 it("/side in a thread pop-out starts nothing and keeps the draft", async () => {

@@ -4,6 +4,7 @@ import type {
   AssistantCitation,
   EnvironmentId,
   KeybindingShortcut,
+  ModelSelection,
   ResolvedKeybindingsConfig,
 } from "@t3tools/contracts";
 import { composerRequiresModifier } from "@t3tools/client-runtime/composer-shortcut-context";
@@ -30,7 +31,14 @@ export {
   type ComposerTriggerKind,
 } from "@t3tools/shared/composerTrigger";
 export type ComposerSlashCommand = "model" | "side" | "btw" | "clear" | "fork";
-export type ComposerSubmissionIntent = "foreground" | "background" | "next" | "alternate" | "side";
+export type ComposerSubmissionIntent =
+  | "foreground"
+  | "background"
+  | "next"
+  | "alternate"
+  | "side"
+  /** A side chat with its own model; the composer keeps the thread's. */
+  | { readonly sideChatModel: ModelSelection };
 
 export function composerMentionQuery(query: string) {
   return query.replace(/^\//u, "").trim();

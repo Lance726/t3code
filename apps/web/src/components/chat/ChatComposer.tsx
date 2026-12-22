@@ -78,6 +78,7 @@ import { projectEnvironment } from "../../state/projects";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { availableBotModel } from "../../lite/botPreferences";
+import { SideChatModelPicker, type SideChatModels } from "../../lite/SideChatModelPicker";
 import { formatComposerModelMention } from "@t3tools/client-runtime/composer-model-mentions";
 import { isPasteAsTextShortcut } from "@t3tools/client-runtime/text-paste";
 import {
@@ -534,6 +535,7 @@ export interface ChatComposerProps {
   onUsageLimitsCommand?: (() => void) | undefined;
   sideChatAvailable?: boolean;
   sideChatDisabledReason?: string | null;
+  sideChatModels?: SideChatModels;
   onForkLatest?: ForkLatest | undefined;
   /** Arms a fresh session for the next message; absent where `/clear` is unavailable. */
   onFreshSession?: (() => void) | undefined;
@@ -5362,6 +5364,23 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     canSteer={canSteer}
                     alternateShortcutLabel={alternateSendShortcutLabel}
                     onSendToSideChat={offersSideChat ? sendToSideChatStable : undefined}
+                    sideChatModelPicker={
+                      offersSideChat && props.sideChatModels ? (
+                        <SideChatModelPicker
+                          models={props.sideChatModels}
+                          selection={selectedModelSelection}
+                          size="icon-sm"
+                          variant="ghost"
+                          disabled={
+                            primaryActionSendDisabledReason !== null ||
+                            primaryActionEnvironmentUnavailable
+                          }
+                          onPick={(sideChatModel) =>
+                            void submitComposer(undefined, undefined, { sideChatModel })
+                          }
+                        />
+                      ) : null
+                    }
                     stopShortcutLabel={stopShortcutLabel}
                     voiceInputActive={voiceInputActive}
                     isSendBusy={isSendBusy}
