@@ -52,9 +52,10 @@ import { useQuietThreadProjection, useQuietThreadShellSelector } from "../../sta
 import { useEnvironment } from "../../state/environments";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { isImageAttachment, type ChatImageAttachment, type ChatMessage } from "../../types";
-import { cn } from "~/lib/utils";
+import { cn, newMessageId } from "~/lib/utils";
 import { markdownProseDirection } from "~/textDirection";
 import { trimMessageText } from "@t3tools/shared/model";
+import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
 import { formatShortcutLabel } from "../../keybindings";
 import { Button, InlineButton } from "../ui/button";
 import { toastManager } from "../ui/toast";
@@ -64,6 +65,7 @@ import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { AssistantCitationChip } from "./AssistantCitationChip";
 import { GuestMessageName } from "./guestMessageStyle";
 import { TimelineRowTimestamp } from "./TimelineRowParts";
+import type { SideChatMessage } from "./useSideChat";
 import { FoldedMessageHeader, useScheduledTaskTitle } from "./TimelineUserMessageRow";
 import { buildExpandedImagePreview, type ExpandedImagePreview } from "./ExpandedImagePreview";
 
@@ -114,6 +116,8 @@ export function QueuedRunsControl({
   /** Set while something else holds the composer, such as an open question. */
   readonly workspaceMissing?: boolean;
   readonly editBlockedReason: string | null;
+  /** Starts a side chat with a queued message, or undefined where none can start. */
+  readonly onSideChat?: ((message: SideChatMessage) => Promise<boolean>) | undefined;
   readonly onEditQueuedRun: (request: EditQueuedRunRequest) => void;
   readonly onCancelEdit: () => void;
   readonly timestampFormat: TimestampFormat;
@@ -130,6 +134,10 @@ export function QueuedRunsControl({
   const resume = useAtomCommand(threadEnvironment.resumeThreadQueue);
   const cancel = useAtomCommand(threadEnvironment.cancelQueuedRun);
   const reorder = useAtomCommand(threadEnvironment.reorderQueuedRun);
+  const claimQueuedRun = useAtomCommand(threadEnvironment.cancelQueuedRun, {
+    reportFailure: false,
+  });
+  const startTurn = useAtomCommand(threadEnvironment.startTurn);
   const [showAll, setShowAll] = useState(false);
   const queueListId = useId();
   const [busyRunId, setBusyRunId] = useState<RunId | null>(null);
@@ -171,6 +179,11 @@ export function QueuedRunsControl({
       text,
       // A guest's message keeps the guest's words; the owner can cancel it, not rewrite it.
       editable: context?.guest === undefined,
+      // An agent, an automation or a result request waits for this thread's own reply.
+      movable:
+        !queued[serverIndex]!.startsOwnTurn &&
+        message !== undefined &&
+        resolveUserMessagePresentation(message).attribution === null,
       attachments,
       thumbnails: attachments.filter(isImageAttachment).map<ChatImageAttachment>((attachment) => {
         const previewUrl = queuedImageUrlById.get(attachment.id);
@@ -192,6 +205,7 @@ export function QueuedRunsControl({
       serverIndex: null,
       text: message.text,
       editable: true,
+      movable: false,
       attachments: [] as ReadonlyArray<ContractChatAttachment>,
       thumbnails: (message.attachments ?? []).filter(isImageAttachment),
       pending: true,
@@ -281,6 +295,55 @@ export function QueuedRunsControl({
       environmentId: props.environmentId,
       input: { threadId: props.threadId, runId },
     });
+    setBusyRunId(null);
+  };
+
+  const moveToSideChat = async (runId: RunId) => {
+    const entry = queued.find(({ run }) => run.id === runId);
+    if (!entry || !props.onSideChat || !projection) return;
+    const { thread } = projection;
+    const message = {
+      text: entry.text,
+      attachments: entry.attachments,
+      ...(entry.context ? { context: entry.context } : {}),
+    };
+    let claimed = false;
+    setBusyRunId(runId);
+    const started = await props.onSideChat({
+      ...message,
+      titleSeed: deriveThreadTitleSeed({ ...message, fallbackLabels: [] }, messages),
+      modelSelection: entry.run.modelSelection,
+      claim: async () => {
+        const result = await claimQueuedRun({
+          environmentId: props.environmentId,
+          input: { threadId: props.threadId, runId },
+        });
+        claimed = result._tag === "Success";
+        if (!claimed) {
+          toastManager.add({
+            type: "warning",
+            title: messages(msg("Side chat not started")),
+            description: messages(msg("The message could not be taken out of the queue.")),
+          });
+        }
+        return claimed;
+      },
+    });
+    if (claimed && !started) {
+      await startTurn({
+        environmentId: props.environmentId,
+        input: {
+          threadId: props.threadId,
+          message: { messageId: newMessageId(), role: "user", ...message },
+          modelSelection: entry.run.modelSelection,
+          runtimeMode: thread.runtimeMode,
+          interactionMode: thread.interactionMode,
+          dispatchMode: "queue",
+          createdAt: new Date().toISOString(),
+          resendUntilAnswered: true,
+        },
+      });
+    }
     setBusyRunId(null);
   };
 
@@ -440,6 +503,28 @@ export function QueuedRunsControl({
                       ),
                     )}
                   </span>
+                ) : null}
+                {props.canOperateThread &&
+                props.onSideChat &&
+                activeRun !== null &&
+                item.movable &&
+                !isEditing ? (
+                  <SharedTooltipTrigger
+                    render={
+                      <Button
+                        size="xs"
+                        variant="secondary"
+                        disabled={busyRunId !== null}
+                        onClick={() => {
+                          if (item.runId !== null) void moveToSideChat(item.runId);
+                        }}
+                      />
+                    }
+                    label={gt`Start this message in a side chat now`}
+                  >
+                    <MessagesSquareIcon />
+                    {gt`Side chat`}
+                  </SharedTooltipTrigger>
                 ) : null}
                 {props.canOperateThread &&
                 canSendRun(item.startsOwnTurn, item.stopBlocksPromotion) &&

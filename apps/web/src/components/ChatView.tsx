@@ -3855,6 +3855,9 @@ export default function ChatView(props: ChatViewProps) {
             { openQuestionCount: pendingUserInputs.length },
             messages,
           )}
+          onSideChat={
+            sideChat.available && sideChatDisabledReason === null ? sendSideChatStable : undefined
+          }
           onEditQueuedRun={queuedRunEdit.beginEdit}
           onCancelEdit={queuedRunEdit.cancelEdit}
           timestampFormat={timestampFormat}

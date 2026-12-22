@@ -86,6 +86,7 @@ export function composerCommandKeyHandler(input: {
     replacement: string,
     options?: { expandedCursorAfterReplace?: number },
   ) => boolean;
+  readonly offersSideChat: boolean;
   readonly submitComposer: (
     event: undefined,
     dispatchMode: ComposerDispatchMode,
@@ -104,6 +105,7 @@ export function composerCommandKeyHandler(input: {
     phase,
     canSteer,
     followUpBehavior,
+    offersSideChat,
     isSoftwareKeyboardOpen,
     hasSoftwareKeyboard,
     isLiteralPendingAnswer,
@@ -242,6 +244,7 @@ export function composerCommandKeyHandler(input: {
       hasSoftwareKeyboard,
       isDraftThread: routeKind === "draft",
       isRunning: phase === "running" || phase === "connecting",
+      offersSideChat,
       sendShortcut,
       prompt: promptRef.current,
     });

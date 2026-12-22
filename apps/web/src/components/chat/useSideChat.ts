@@ -35,7 +35,15 @@ const unconfirmedForks = makeUnconfirmedSideChatForks(() => window.sessionStorag
 export type SideChatMessage = Pick<
   StartThreadTurnInput["message"],
   "text" | "attachments" | "context"
-> & { readonly titleSeed: string; readonly modelSelection?: ModelSelection };
+> & {
+  readonly titleSeed: string;
+  readonly modelSelection?: ModelSelection;
+  /**
+   * Takes the message from where it waits, right before the side chat gets it. Resolving false
+   * keeps it there and starts nothing.
+   */
+  readonly claim?: () => Promise<boolean>;
+};
 
 /** What a new side chat starts with: a message it sends, or a prompt left unsent in its composer. */
 type SideChatStart = { readonly message?: SideChatMessage; readonly draft?: string };
@@ -143,7 +151,11 @@ export function useSideChat(input: {
     }
     // Send before showing the tab: closing a tab whose side chat has no run deletes it.
     if (message) {
-      const { titleSeed, modelSelection = composerModel, ...content } = message;
+      const { titleSeed, modelSelection = composerModel, claim, ...content } = message;
+      if (claim && !(await claim())) {
+        discard();
+        return false;
+      }
       const turn = await startThreadTurn({
         environmentId: threadRef.environmentId,
         input: {

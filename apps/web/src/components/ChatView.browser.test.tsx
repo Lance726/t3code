@@ -5,6 +5,7 @@ import {
   scopedThreadKey,
 } from "@t3tools/client-runtime/environment";
 import {
+  MessageId,
   ORCHESTRATION_V2_WS_METHODS,
   ThreadId,
   WS_METHODS,
@@ -38,6 +39,7 @@ import {
   rejectPendingCommand,
   threadWithHistory,
   type FakeDriver,
+  type FakeThread,
 } from "../../test/fakeEnvironment";
 import { act, render, stubGlobal } from "../../test/render";
 
@@ -692,6 +694,128 @@ it("/side sends the draft's attachments and context, and keeps them when it does
       "/side what is this?",
     ]),
   );
+});
+
+it("moves a queued message or the draft to a side chat while a turn runs", async () => {
+  await page.viewport(1400, 900);
+  const history = threadWithHistory("side-queued", 2);
+  const [first, second] = history.runs;
+  const queuedMessageId = MessageId.make("side-queued-message");
+  const queuedRun = {
+    ...second!,
+    status: "queued" as const,
+    userMessageId: queuedMessageId,
+    modelSelection: { ...second!.modelSelection, model: "gpt-5.5" },
+    startedAt: null,
+    completedAt: null,
+  };
+  const thread = {
+    ...history,
+    runs: [{ ...first!, status: "running" as const, completedAt: null }, queuedRun],
+    items: history.items.filter((item) => item.runId === first!.id),
+    messages: [
+      {
+        id: queuedMessageId,
+        threadId: history.id,
+        runId: queuedRun.id,
+        nodeId: null,
+        role: "user" as const,
+        text: "Look at the review comments",
+        attachments: [],
+        streaming: false,
+        createdBy: "user" as const,
+        creationSource: "web" as const,
+        createdAt: queuedRun.requestedAt,
+        updatedAt: queuedRun.requestedAt,
+      },
+    ],
+  } satisfies FakeThread;
+  let held: string | null = null;
+  using _environment = installFakeEnvironment([thread], {
+    acceptCommands: true,
+    holdCommand: (command) =>
+      command.type === held &&
+      (command.type !== "message.dispatch" || command.threadId !== thread.id),
+  });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    followUpBehavior: "queue",
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  const queue = page.getByRole("region", { name: "1 queued message" });
+  const move = queue.getByRole("button", { name: "Side chat", exact: true });
+  const sent = () =>
+    dispatchedCommands().filter(({ type }) =>
+      ["thread.fork", "queued-run.cancel", "message.dispatch", "thread.delete"].includes(type),
+    );
+  const settle = async (count: number) => {
+    await vi.waitFor(() => expect(sent()).toHaveLength(count));
+    return sent().slice(-3);
+  };
+
+  // The message started in the main thread meanwhile: it must not run twice.
+  held = "queued-run.cancel";
+  await move.click();
+  await settle(2);
+  await rejectPendingCommand("Run is not queued.");
+  await expect.element(page.getByText("Side chat not started")).toBeVisible();
+  expect((await settle(3)).map(({ type }) => type)).toEqual([
+    "thread.fork",
+    "queued-run.cancel",
+    "thread.delete",
+  ]);
+
+  // The side chat refused the message after it left the queue: it goes back.
+  held = "message.dispatch";
+  await expect.element(move).toBeEnabled();
+  await move.click();
+  await settle(6);
+  await rejectPendingCommand("Side chats are paused.");
+  await vi.waitFor(() =>
+    expect(sent()).toContainEqual(
+      expect.objectContaining({
+        type: "message.dispatch",
+        threadId: thread.id,
+        text: "Look at the review comments",
+        dispatchMode: { type: "queue_after_active" },
+      }),
+    ),
+  );
+
+  held = null;
+  await expect.element(move).toBeEnabled();
+  const before = sent().length;
+  await move.click();
+  const [fork, cancel, message] = await settle(before + 3);
+  expect(fork).toMatchObject({ type: "thread.fork", sourceThreadId: thread.id, sideChat: true });
+  expect(cancel).toMatchObject({ type: "queued-run.cancel", runId: queuedRun.id });
+  expect(message).toMatchObject({
+    type: "message.dispatch",
+    threadId: (fork as { targetThreadId: string }).targetThreadId,
+    text: "Look at the review comments",
+    modelSelection: queuedRun.modelSelection,
+  });
+
+  const editor = page.getByRole("textbox", { name: `Message ${thread.title}`, exact: true });
+  await userEvent.click(editor);
+  await insertText("what is this?");
+  await userEvent.keyboard("{Alt>}{Enter}{/Alt}");
+  await expect.element(editor).toHaveTextContent("");
+  const [draftFork, draftMessage] = (await settle(before + 5)).slice(-2);
+  expect(draftFork).toMatchObject({ type: "thread.fork", sideChat: true });
+  expect(draftMessage).toMatchObject({
+    type: "message.dispatch",
+    threadId: (draftFork as { targetThreadId: string }).targetThreadId,
+    text: "what is this?",
+  });
 });
 
 it("/side in a thread pop-out starts nothing and keeps the draft", async () => {

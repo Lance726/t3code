@@ -10486,6 +10486,7 @@
     ["total"],
     ", nicht gesendet"
   ],
+  "f872109f1b237c8f": "Diese Nachricht jetzt in einem Nebenchat starten",
   "6c0182b471cc57c5": ["Eine Runde mit dieser Nachricht starten (", ["shortcut"], ")"],
   "26b4f468ec940d81": [
     "Komprimierung überspringen und diese Nachricht senden (",
@@ -11681,6 +11682,7 @@
   "5646c41fc4410bc4": "Nicht verbunden: Nachricht nicht gesendet",
   "9bdfe3b2dfeb36f3": "Verbindung zur Umgebung wird wiederhergestellt. Versuche es erneut, sobald sie verbunden ist.",
   "13e193600720c760": "Nebenchat nicht gestartet",
+  "6285d7b66bcd26a7": "Die Nachricht konnte nicht aus der Warteschlange genommen werden.",
   "730c223883093527": "Angehängter Thread liegt auf einem anderen Rechner",
   "062584d739230c90": [
     "Der Agent dieses Rechners kann „",
@@ -19350,6 +19352,7 @@
   "37efd4f10442a105": "Verhalten bei Folgenachrichten auf Standard zurücksetzen",
   "a30cf22729b62ba6": "Einreihen",
   "e8b66ff2206124b3": "Umlenken",
+  "e9e231cd46eff7b4": ["Jetzt in einem Nebenchat starten (", ["shortcut"], ")"],
   "1559fec0d1a30de3": "Subagenten und Nebenchats",
   "0b70e2dcdd9de738": [
     "Wo ein Klick einen Subagenten, einen Nebenchat oder einen Thread in einer verknüpften Umgebung öffnet. ",

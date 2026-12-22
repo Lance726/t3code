@@ -3,6 +3,7 @@ import type { ClientSettings } from "@t3tools/contracts/settings";
 import type {
   AssistantCitation,
   EnvironmentId,
+  KeybindingShortcut,
   ResolvedKeybindingsConfig,
 } from "@t3tools/contracts";
 import { composerRequiresModifier } from "@t3tools/client-runtime/composer-shortcut-context";
@@ -29,7 +30,7 @@ export {
   type ComposerTriggerKind,
 } from "@t3tools/shared/composerTrigger";
 export type ComposerSlashCommand = "model" | "side" | "btw" | "clear" | "fork";
-export type ComposerSubmissionIntent = "foreground" | "background" | "next" | "alternate";
+export type ComposerSubmissionIntent = "foreground" | "background" | "next" | "alternate" | "side";
 
 export function composerMentionQuery(query: string) {
   return query.replace(/^\//u, "").trim();
@@ -53,6 +54,16 @@ export function formatAssistantCitationForComposer(citation: AssistantCitation, 
   return `${serializeAssistantCitation(withAssistantCitationComment(citation, comment))} `;
 }
 
+/** Sends the draft to a side chat while a turn runs, unless a keybinding claims the same keys. */
+export const SIDE_CHAT_SHORTCUT: KeybindingShortcut = {
+  key: "enter",
+  altKey: true,
+  metaKey: false,
+  ctrlKey: false,
+  shiftKey: false,
+  modKey: false,
+};
+
 export function composerSubmissionIntentForKey(input: {
   event: ShortcutEventLike & { isComposing?: boolean; keyCode?: number; repeat?: boolean };
   keybindings: ResolvedKeybindingsConfig;
@@ -64,6 +75,8 @@ export function composerSubmissionIntentForKey(input: {
   hasSoftwareKeyboard: boolean;
   isDraftThread: boolean;
   isRunning?: boolean;
+  /** Whether this draft could start a side chat. */
+  offersSideChat?: boolean;
   sendShortcut?: ClientSettings["sendShortcut"];
   prompt?: string;
 }): ComposerSubmissionIntent | null {
@@ -100,6 +113,18 @@ export function composerSubmissionIntentForKey(input: {
   if (command === "composer.sendBackground" && input.isDraftThread) return "background";
   if (command === "composer.sendAndNewThread" && !input.isDraftThread) return "background";
   if (command === "composer.sendAndNextThread" && !input.isDraftThread) return "next";
+  // Not a keybinding command: an installed server that lacks the command rejects a saved binding.
+  if (
+    command === null &&
+    input.isRunning &&
+    input.offersSideChat &&
+    event.key === "Enter" &&
+    event.altKey &&
+    !event.shiftKey &&
+    !event.metaKey &&
+    !event.ctrlKey
+  )
+    return "side";
   // `useChatShortcuts` consumes `thread.steerQueuedMessage` whenever a queued message exists,
   // so reaching here means the queue is empty.
   if (

@@ -10221,6 +10221,7 @@
     ]
   ],
   "6b837ae5c11a4055": ["Queued message ", ["position"], " of ", ["total"], ", not sent"],
+  "f872109f1b237c8f": "Start this message in a side chat now",
   "6c0182b471cc57c5": ["Start a turn with this message (", ["shortcut"], ")"],
   "26b4f468ec940d81": ["Skip compaction and send this message (", ["shortcut"], ")"],
   "bba3fea528c14d4f": ["Move this command to the front of the queue (", ["shortcut"], ")"],
@@ -11377,6 +11378,7 @@
   "5646c41fc4410bc4": "Not connected: message not sent",
   "9bdfe3b2dfeb36f3": "Reconnecting to the environment. Try again once it is connected.",
   "13e193600720c760": "Side chat not started",
+  "6285d7b66bcd26a7": "The message could not be taken out of the queue.",
   "730c223883093527": "Attached thread is on another machine",
   "062584d739230c90": [
     "This machine's agent can't read \"",
@@ -19057,6 +19059,7 @@
   "37efd4f10442a105": "Reset follow-up behavior to default",
   "a30cf22729b62ba6": "Queue",
   "e8b66ff2206124b3": "Steer",
+  "e9e231cd46eff7b4": ["Start in a side chat now (", ["shortcut"], ")"],
   "1559fec0d1a30de3": "Subagents and side chats",
   "0b70e2dcdd9de738": [
     "Where a click opens a subagent, a side chat, or a thread on a linked environment. ",

@@ -151,6 +151,31 @@ describe("composerSubmissionIntentForKey", () => {
     },
   );
 
+  it("sends to a side chat with Alt+Enter only while a turn runs and a side chat can start", () => {
+    const running = { ...input, isRunning: true, offersSideChat: true };
+    const altEnter = { ...enter, altKey: true };
+    expect(composerSubmissionIntentForKey({ ...running, event: altEnter })).toBe("side");
+    expect(composerSubmissionIntentForKey({ ...running, event: enter })).toBe("foreground");
+    for (const overrides of [
+      { isRunning: false },
+      { offersSideChat: false },
+      { event: { ...altEnter, shiftKey: true } },
+      { event: { ...altEnter, isComposing: true } },
+    ]) {
+      expect(
+        composerSubmissionIntentForKey({ ...running, event: altEnter, ...overrides }),
+      ).toBeNull();
+    }
+    const keybindings = mergeWithDefaultKeybindings(
+      compileResolvedKeybindingsConfig([
+        { key: "alt+enter", command: "composer.sendAlternate", when: "composerFocus" },
+      ]),
+    );
+    expect(composerSubmissionIntentForKey({ ...running, keybindings, event: altEnter })).toBe(
+      "alternate",
+    );
+  });
+
   it.each(["MacIntel", "Linux"])(
     "keeps modifier submission available with the software keyboard open on %s",
     (platform) => {

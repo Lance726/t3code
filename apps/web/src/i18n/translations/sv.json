@@ -10339,6 +10339,7 @@
     ]
   ],
   "6b837ae5c11a4055": ["Köat meddelande ", ["position"], " av ", ["total"], ", inte skickat"],
+  "f872109f1b237c8f": "Starta det här meddelandet i en sidochatt nu",
   "6c0182b471cc57c5": ["Starta en omgång med det här meddelandet (", ["shortcut"], ")"],
   "26b4f468ec940d81": [
     "Hoppa över komprimering och skicka det här meddelandet (",
@@ -11508,6 +11509,7 @@
   "5646c41fc4410bc4": "Inte ansluten: meddelandet skickades inte",
   "9bdfe3b2dfeb36f3": "Återansluter till miljön. Försök igen när den är ansluten.",
   "13e193600720c760": "Sidochatten startades inte",
+  "6285d7b66bcd26a7": "Meddelandet kunde inte tas bort från kön.",
   "730c223883093527": "Den bifogade tråden finns på en annan dator",
   "062584d739230c90": [
     "Agenten på den här datorn kan inte läsa ”",
@@ -19171,6 +19173,7 @@
   "37efd4f10442a105": "Återställ beteende för uppföljningar till standard",
   "a30cf22729b62ba6": "Köa",
   "e8b66ff2206124b3": "Styr om",
+  "e9e231cd46eff7b4": ["Starta i en sidochatt nu (", ["shortcut"], ")"],
   "1559fec0d1a30de3": "Subagenter och sidochattar",
   "0b70e2dcdd9de738": [
     "Var ett klick öppnar en subagent, en sidochatt eller en tråd i en länkad miljö. ",

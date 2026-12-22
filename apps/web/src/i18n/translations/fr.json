@@ -10455,6 +10455,7 @@
     ["total"],
     ", non envoyé"
   ],
+  "f872109f1b237c8f": "Lancer ce message maintenant dans une discussion annexe",
   "6c0182b471cc57c5": ["Démarrer un tour avec ce message (", ["shortcut"], ")"],
   "26b4f468ec940d81": ["Passer le compactage et envoyer ce message (", ["shortcut"], ")"],
   "bba3fea528c14d4f": ["Placer cette commande en tête de la file d’attente (", ["shortcut"], ")"],
@@ -11624,6 +11625,7 @@
   "5646c41fc4410bc4": "Non connecté : message non envoyé",
   "9bdfe3b2dfeb36f3": "Reconnexion à l’environnement. Réessayez une fois la connexion établie.",
   "13e193600720c760": "Discussion annexe non démarrée",
+  "6285d7b66bcd26a7": "Impossible de retirer le message de la file d’attente.",
   "730c223883093527": "Le fil joint se trouve sur une autre machine",
   "062584d739230c90": [
     "L’agent de cette machine ne peut pas lire « ",
@@ -19381,6 +19383,7 @@
   "37efd4f10442a105": "Réinitialiser le comportement des relances à la valeur par défaut",
   "a30cf22729b62ba6": "File d’attente",
   "e8b66ff2206124b3": "Réorienter",
+  "e9e231cd46eff7b4": ["Lancer maintenant dans une discussion annexe (", ["shortcut"], ")"],
   "1559fec0d1a30de3": "Sous-agents et discussions annexes",
   "0b70e2dcdd9de738": [
     "Où un clic ouvre un sous-agent, une discussion annexe ou un fil d’un environnement associé. ",

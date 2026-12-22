@@ -3059,6 +3059,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     return true;
   };
   const submitComposerStable = useStableCallback(submitComposer);
+  const offersSideChat =
+    props.sideChatAvailable === true &&
+    (props.sideChatDisabledReason ?? null) === null &&
+    !isEditingQueuedMessage &&
+    // Open questions take the composer's text as their answer.
+    pendingUserInputs.length === 0;
+  const sendToSideChatStable = useStableCallback(
+    () => void submitComposer(undefined, undefined, "side"),
+  );
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes the committed submission handler to the asynchronous dictation completion
   useLayoutEffect(() => {
     submitComposerRef.current = (mode, intent, options) =>
@@ -3075,6 +3084,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         hasSoftwareKeyboard,
         isDraftThread: routeKind === "draft",
         isRunning: phase === "running" || phase === "connecting",
+        offersSideChat,
         sendShortcut: settings.sendShortcut,
         prompt: promptRef.current,
       });
@@ -3236,6 +3246,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       phase,
       canSteer,
       followUpBehavior,
+      offersSideChat,
       isSoftwareKeyboardOpen,
       hasSoftwareKeyboard,
       isLiteralPendingAnswer,
@@ -5350,6 +5361,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     followUpBehavior={followUpBehavior}
                     canSteer={canSteer}
                     alternateShortcutLabel={alternateSendShortcutLabel}
+                    onSendToSideChat={offersSideChat ? sendToSideChatStable : undefined}
                     stopShortcutLabel={stopShortcutLabel}
                     voiceInputActive={voiceInputActive}
                     isSendBusy={isSendBusy}
