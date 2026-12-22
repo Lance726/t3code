@@ -168,6 +168,7 @@
         .lite-provider {
           margin-inline-end: 7px;
         }
+        .lite-settled,
         .lite-child-copy .line-clamp-2 {
           font-size: 12px !important;
           font-weight: 450 !important;
@@ -227,6 +228,9 @@
   color: var(--warning-foreground);
 }
 .lite-check[data-state="draft"] {
+  color: var(--secondary-label);
+}
+[data-settled] .lite-check {
   color: var(--secondary-label);
 }
 @container quiet-nav (width > 0px) {

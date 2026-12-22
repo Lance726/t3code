@@ -27,6 +27,7 @@ import {
   CircleAlertIcon,
   ChevronRightIcon,
 } from "lucide-react";
+import { useAtomMount } from "@effect/atom-react";
 import { useEffect, useState } from "react";
 import {
   readLocalStorageValue,
@@ -34,6 +35,7 @@ import {
   useLocalStorage,
 } from "../hooks/useLocalStorage";
 import { useQuietThreadVisibleTurnItems } from "../state/entities";
+import { threadFamilies } from "../state/threads";
 import { Button } from "../components/ui/button";
 import { ImportantFlag, isImportant } from "./important";
 import { indexThreads, launchedKeys, keyOf, type Child } from "./relations";
@@ -168,8 +170,9 @@ export function BranchToggle({
   const visits = useUiStateStore((s) => s.threadLastVisitedAtById);
   const badges = useActivityBadges();
   const totals = { attention: 0, running: 0, unread: 0, waiting: 0, done: 0 };
-  for (const { thread } of rows) {
-    if (thread.settledOverride === "settled" || thread.snoozedUntil) continue;
+  const openCount = rows.filter((row) => !row.settled).length;
+  for (const { thread, settled } of rows) {
+    if (settled || thread.snoozedUntil) continue;
     const focus = focusOf(thread, badges[keyOf(thread)], visits);
     if (focus) totals[focus.filter]++;
     else if (thread.latestRun?.status === "completed") totals.done++;
@@ -181,10 +184,13 @@ export function BranchToggle({
     { count: totals.waiting, label: gt`Waiting on others`, color: "text-secondary-label" },
     { count: totals.done, label: gt`Done`, color: "text-secondary-label" },
   ].filter((item) => item.count);
-  const description = [
-    gt`Related threads` + " " + rows.length,
-    ...counts.map((item) => item.label + " " + item.count),
-  ].join(" · ");
+  // The server leaves idle subagents out until the branch opens, so a settled count would be wrong.
+  const description = openCount
+    ? [
+        gt`Related threads` + " " + openCount,
+        ...counts.map((item) => item.label + " " + item.count),
+      ].join(" · ")
+    : gt({ context: "thread status" })`Settled`;
   return (
     <Button
       variant="ghost"
@@ -208,8 +214,12 @@ export function BranchToggle({
           counts[0]?.color ?? "text-secondary-label",
         )}
       >
-        <MessageCircleIcon className="size-3" aria-hidden />
-        {rows.length}
+        {openCount > 0 && (
+          <>
+            <MessageCircleIcon className="size-3" aria-hidden />
+            {openCount}
+          </>
+        )}
         <ChevronRightIcon aria-hidden className={cn("size-2.5", open && "rotate-90")} />
       </span>
     </Button>
@@ -264,15 +274,54 @@ function SessionModel({
   );
 }
 
-export function SessionRows({
-  rows,
-  active,
-  onOpen,
-  providers,
-}: Navigation & {
+type RowsProps = Navigation & {
   rows: readonly Child[];
   providers?: ReadonlyMap<string, ProviderMap> | undefined;
-}) {
+};
+
+/** Loads the idle subagents that shells leave out, so the settled list is complete. */
+export function BranchFamily({ thread }: { thread: Thread }) {
+  useAtomMount(threadFamilies.mountAtom(thread.environmentId, thread.id, "lite-branch"));
+  return null;
+}
+
+export function SessionRows({ rows, ...props }: RowsProps) {
+  const gt = useGT();
+  const [open, setOpen] = useState(false);
+  const settled = rows.filter((row) => row.settled);
+  return (
+    <>
+      <RowList {...props} rows={rows.filter((row) => !row.settled)} />
+      {settled.length > 0 && (
+        <span
+          data-lite-child=""
+          className="relative flex min-w-0"
+          style={{ paddingInlineStart: "calc(var(--lite-indent, 0px) + 38px)" }}
+        >
+          <span
+            aria-hidden
+            data-lite-guide=""
+            className="pointer-events-none absolute inset-y-0 w-px bg-sidebar-foreground/15"
+            style={{ insetInlineStart: "calc(var(--lite-indent, 0px) + 36px)" }}
+          />
+          <Button
+            size="xs"
+            variant="ghost-muted"
+            aria-expanded={open}
+            className="w-full min-w-0 justify-start"
+            onClick={() => setOpen(!open)}
+          >
+            <ChevronRightIcon aria-hidden className={cn("size-2.5", open && "rotate-90")} />
+            <span className="lite-settled">{gt({ context: "thread status" })`Settled`}</span>
+          </Button>
+        </span>
+      )}
+      {open && <RowList {...props} rows={settled} />}
+    </>
+  );
+}
+
+function RowList({ rows, active, onOpen, providers }: RowsProps) {
   const gt = useGT();
   const visits = useUiStateStore((s) => s.threadLastVisitedAtById);
   const locale = useFormattingLocale();
@@ -299,7 +348,7 @@ export function SessionRows({
   const ordered = split
     ? rows.toSorted((a, b) => Number(readOnly.has(a.key)) - Number(readOnly.has(b.key)))
     : rows;
-  return ordered.map(({ key, thread, depth, shortcut }, index) => {
+  return ordered.map(({ key, thread, depth, shortcut, settled }, index) => {
     const previous = ordered[index - 1];
     const next = ordered[index + 1];
     const level = Math.min(depth, 4);
@@ -329,6 +378,7 @@ export function SessionRows({
         key={key}
         data-lite-child=""
         data-shortcut={shortcut || undefined}
+        data-settled={settled || undefined}
         className="relative flex min-w-0 flex-col"
         style={{
           paddingInlineStart: `calc(var(--lite-indent, 0px) + ${26 + level * 12}px)`,
@@ -379,7 +429,7 @@ export function SessionRows({
                   <span
                     className={cn(
                       "lite-child-copy min-w-0 grow basis-24 text-start",
-                      !task && "text-sidebar-foreground",
+                      !task && !settled && "text-sidebar-foreground",
                     )}
                   />
                 }
@@ -425,7 +475,7 @@ export function SessionRows({
                 <ThreadProgress thread={thread} active={current} />
               </span>
             ) : null}
-            {topStatus ? (
+            {topStatus && !(settled && topStatus.icon === "done") ? (
               <span role="img" aria-label={topStatus.label} className={topStatus.className}>
                 {topStatus.icon === "working" ? (
                   <span className="lite-orbit" />

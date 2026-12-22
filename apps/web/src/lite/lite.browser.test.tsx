@@ -342,6 +342,70 @@ it("links a delegated thread only to its named environment", () => {
   expect(index.branches.has(key(copy))).toBe(false);
 });
 
+it("collects settled children in a closed list and keeps their open descendants in place", async () => {
+  const settledOverride = "settled" as const;
+  const child = (id: string, parent: typeof root, overrides = {}) =>
+    makeThreadFixture({
+      id: ThreadId.make(id),
+      lineage: {
+        rootThreadId: root.id,
+        parentThreadId: parent.id,
+        relationshipToParent: "fork",
+        sideChat: true,
+      },
+      title: id,
+      ...overrides,
+    });
+  const open = child("open-chat", root);
+  const at = "2026-06-20T00:00:00.000Z";
+  const settled = child("settled-chat", root, {
+    settledOverride,
+    lastVisitedAt: "2026-06-19T00:00:00.000Z",
+    latestRun: {
+      runId: RunId.make("unread"),
+      status: "completed",
+      requestedAt: at,
+      startedAt: at,
+      completedAt: at,
+      assistantMessageId: null,
+    },
+  });
+  const nested = child("nested-chat", settled);
+  const shortcut = { ...files, settledOverride, group: { id: "other", name: "Other" } };
+  const links = [{ parent: key(root), child: key(shortcut) }];
+  const index = indexThreads([root, open, settled, nested, shortcut], links);
+  expect(index.branches.get(key(root))?.map((row) => [row.key, row.depth])).toEqual([
+    [key(open), 1],
+    [key(nested), 1],
+    [key(settled), 1],
+    [key(shortcut), 1],
+  ]);
+  const rows = index.branches.get(key(root))!;
+  const onOpen = vi.fn();
+  const view = (rows: Parameters<typeof SessionRows>[0]["rows"]) => (
+    <>
+      <BranchToggle thread={root} rows={rows} open toggle={vi.fn()} />
+      <SessionRows rows={rows} active={null} onOpen={onOpen} />
+    </>
+  );
+  await using screen = await render(view(rows));
+  const count = screen.getByRole("button", { name: "Collapse Shared skills" });
+  await expect.element(count).toHaveTextContent("2");
+  await expect.element(screen.getByText("settled-chat")).not.toBeInTheDocument();
+  await screen.getByRole("button", { name: "Settled", exact: true }).click();
+  await screen.getByText("settled-chat").click();
+  expect(onOpen).toHaveBeenCalledExactlyOnceWith(ref(settled));
+  const unread = screen.getByRole("img", { name: "Done", exact: true });
+  await expect.element(unread).not.toBeInTheDocument();
+  await screen.rerender(view(rows.filter((row) => row.settled)));
+  await expect.element(count).toHaveTextContent("");
+  await expect.element(count).toHaveAttribute("aria-description", "Settled");
+  await screen.rerender(
+    view(indexThreads([root, { ...settled, settledOverride: null }]).branches.get(key(root))!),
+  );
+  await expect.element(unread).toBeVisible();
+});
+
 it("lists action and work across groups and leaves idle threads out", async () => {
   const working = { ...files, remoteWorking: true };
   const input = { ...mcp, hasPendingUserInput: true };
