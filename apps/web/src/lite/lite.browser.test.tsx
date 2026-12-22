@@ -30,6 +30,7 @@ import {
 } from "./SessionTree";
 import { readBotPreferences } from "./botPreferences";
 import { botMentions, reviewBots } from "./bots";
+import { isImportant } from "./important";
 import { indexThreads, launchedKeys } from "./relations";
 
 const root = makeThreadFixture({ title: "Shared skills" });
@@ -876,6 +877,33 @@ it("keeps manual follow-ups actionable and counts canonical threads only once", 
     {},
   );
   expect(groups.attention.map((entry) => entry.reason)).toEqual(["plan", "follow"]);
+});
+
+it("lists important threads first in Attention and drops the mark once settled", async () => {
+  const important = (thread: typeof root) => ({
+    ...thread,
+    source: { ...thread.source, tags: ["重点"] },
+  });
+  const waiting = makeThreadFixture({
+    id: ThreadId.make("waiting"),
+    title: "Waiting for approval",
+    hasPendingApprovals: true,
+  });
+  const plan = important({ ...files, hasActionableProposedPlan: true });
+  await using screen = await render(
+    <ActivityInbox
+      threads={indexThreads([waiting, plan]).byKey}
+      badges={{}}
+      active={null}
+      onOpen={vi.fn()}
+    />,
+  );
+  const attention = screen.getByRole("region", { name: "Needs attention" });
+  await expect.element(attention.getByText("Files")).toBeVisible();
+  const rows = [...attention.element().querySelectorAll(".line-clamp-2")];
+  expect(rows.map((row) => row.textContent)).toEqual(["Files", "Waiting for approval"]);
+  expect(isImportant(plan)).toBe(true);
+  expect(isImportant({ ...plan, settledOverride: "settled" })).toBe(false);
 });
 
 it("keeps prior requests on Today and lists only today's seen completions once", async () => {

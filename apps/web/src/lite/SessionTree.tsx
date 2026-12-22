@@ -35,6 +35,7 @@ import {
 } from "../hooks/useLocalStorage";
 import { useQuietThreadVisibleTurnItems } from "../state/entities";
 import { Button } from "../components/ui/button";
+import { ImportantFlag, isImportant } from "./important";
 import { indexThreads, launchedKeys, keyOf, type Child } from "./relations";
 import { resolveThreadLastVisitedAt } from "../components/Sidebar.logic";
 import {
@@ -581,7 +582,9 @@ export function ActivityInbox(props: InboxProps & { badges: Badges }) {
     rows.sort((a, b) =>
       a.completedAt && b.completedAt
         ? Date.parse(b.completedAt) - Date.parse(a.completedAt)
-        : priority(a) - priority(b) || b.thread.updatedAt.localeCompare(a.thread.updatedAt),
+        : Number(isImportant(b.thread)) - Number(isImportant(a.thread)) ||
+          priority(a) - priority(b) ||
+          b.thread.updatedAt.localeCompare(a.thread.updatedAt),
     );
   }
   const next = () => {
@@ -697,6 +700,7 @@ export function ActivityInbox(props: InboxProps & { badges: Badges }) {
                       <span data-lite-inbox-copy="" className="min-w-0 flex-1">
                         <span className="flex min-w-0 items-baseline gap-2">
                           <span className="line-clamp-2 min-w-0 flex-1 wrap-anywhere">
+                            {isImportant(thread) && <ImportantFlag />}
                             {thread.title}
                           </span>
                           <span className="shrink-0 text-secondary-label tabular-nums">

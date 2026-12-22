@@ -1,6 +1,7 @@
 import { threadFollowsConnection } from "@t3tools/client-runtime/state/models";
 import { ThreadProgress } from "../../lite/ThreadProgress";
 import { ThreadTag, ThreadChecks } from "../../lite/SidebarBadges";
+import { ImportantFlag, isImportant } from "../../lite/important";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
@@ -2037,6 +2038,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             )}
             {outline ? projectFavicon : null}
             {draftIndicator}
+            {isImportant(thread) && <ImportantFlag />}
             {title}
             {progress && !(runningSubagents > 0 && shows("subagents")) && (
               <span className="lite-progress">{progress}</span>
@@ -2285,6 +2287,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               )}
             >
               {draftIndicator}
+              {isImportant(thread) && <ImportantFlag />}
               {renderLine("top", topTokens.slice(0, leadingTopTokens))}
               {/* Left of the status slot, the pin would slide when hover swaps the
                   label for the wider row controls. */}

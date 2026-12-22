@@ -1,4 +1,5 @@
 import type { Child } from "../../lite/relations";
+import { ImportantFlag, isImportant } from "../../lite/important";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
@@ -361,6 +362,7 @@ export function SidebarThreadGroup(props: {
         localLastVisitedAtById,
       )
     : [];
+  const importantCount = collapsed ? members.filter(isImportant).length : 0;
   const pullRequestCount = threadGroupPullRequestCount(members);
   const pullRequestLabel = `${pullRequestCount}${props.outline.partial ? "+" : ""}`;
   const { listeners, node, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -470,6 +472,7 @@ export function SidebarThreadGroup(props: {
         {active && collapsed && (
           <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-info-foreground" />
         )}
+        {importantCount > 0 && <ImportantFlag count={importantCount} />}
         {sharedWake ? (
           <span className="flex shrink-0 items-center gap-1 text-xs font-normal text-info-foreground">
             <ClockIcon className="size-3" />

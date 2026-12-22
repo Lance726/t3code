@@ -51,6 +51,8 @@ import {
 } from "../state/entities";
 import { projectFaviconUrlAtom } from "../state/assets";
 import { useEnvironmentIdentities, useEnvironmentMachines } from "../state/environments";
+import { readLocalApi } from "../localApi";
+import { readEnvironmentScope } from "../state/session";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useThreadRunningTerminalIds } from "../state/terminalSessions";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
@@ -1744,4 +1746,75 @@ it("shows a side chat once under its parent and filters across groups", async ()
   await expect.element(screen.getByText("Permissions")).toBeVisible();
   await activity.click();
   await expect.element(title).toBeVisible();
+});
+
+it("lists important threads first in their group and marks one from the row menu", async () => {
+  using stack = new DisposableStack();
+  const proj = project("test");
+  const thread = (id: string, group: string, important = false) => {
+    const row = makeThreadFixture({
+      environmentId: proj.environmentId,
+      projectId: proj.id,
+      id: ThreadId.make(id),
+      title: id,
+      group: { id: group, name: group },
+    });
+    return important ? { ...row, source: { ...row.source, tags: ["重点"] } } : row;
+  };
+  const show = vi.fn().mockResolvedValue("mark-important");
+  const dispatch = vi.fn().mockResolvedValue(AsyncResult.success(undefined));
+  vi.mocked(readLocalApi).mockReturnValue({ contextMenu: { show } } as never);
+  vi.mocked(readEnvironmentScope).mockReturnValue(true);
+  vi.mocked(useOrchestrationCommand).mockReturnValue(dispatch);
+  vi.mocked(useProjects).mockReturnValue([proj]);
+  vi.mocked(useServerConfigs).mockReturnValue(
+    new Map([
+      [
+        proj.environmentId,
+        { environment: { capabilities: {} } } as unknown as EnvironmentServerConfig,
+      ],
+    ]),
+  );
+  vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+  vi.mocked(useQuietThreadShells).mockReturnValue([
+    thread("A1", "Alpha"),
+    thread("A2", "Alpha"),
+    thread("A3", "Alpha", true),
+    thread("B1", "Beta"),
+  ]);
+  stack.defer(() => {
+    vi.mocked(readLocalApi).mockReset();
+    vi.mocked(readEnvironmentScope).mockReset();
+    vi.mocked(useOrchestrationCommand).mockReset();
+    vi.mocked(useProjects).mockReset();
+    vi.mocked(useServerConfigs).mockReset();
+    vi.mocked(useThreadRouteTarget).mockReset();
+    vi.mocked(useQuietThreadShells).mockReset();
+  });
+  await using screen = await render(
+    <SidebarProvider>
+      <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+    </SidebarProvider>,
+  );
+  await expect.element(screen.getByText("A3")).toBeVisible();
+  const order = [...screen.container.querySelectorAll<HTMLElement>("[data-thread-item]")].map(
+    (row) => row.dataset.threadItem!.split(":").at(-1),
+  );
+  expect(order).toEqual(["A3", "A1", "A2", "B1"]);
+  await expect.element(screen.getByRole("img", { name: "Important", exact: true })).toBeVisible();
+
+  await screen.getByText("A2").click({ button: "right" });
+  await expect
+    .poll(() => dispatch.mock.calls)
+    .toEqual([
+      [
+        {
+          environmentId: proj.environmentId,
+          input: { threadId: "A2", tag: "重点", tagged: true },
+        },
+      ],
+    ]);
+
+  await screen.getByRole("button", { name: /^Alpha/ }).click();
+  await expect.element(screen.getByRole("img", { name: "Important: 1" })).toBeVisible();
 });

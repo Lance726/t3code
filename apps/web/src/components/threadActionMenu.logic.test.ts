@@ -97,6 +97,7 @@ describe("buildSidebarThreadMenuItems", () => {
       canContinueElsewhere: true,
       canMoveWorkspace: true,
       confirmsDelete: true,
+      isImportant: false,
     });
     const disabled = (list: ReadonlyArray<ContextMenuItem>): string[] =>
       list.flatMap((item) => [
@@ -105,6 +106,7 @@ describe("buildSidebarThreadMenuItems", () => {
       ]);
     expect(disabled(items)).toEqual([
       "pin",
+      "mark-important",
       "rename",
       "regenerate-title",
       "organize",

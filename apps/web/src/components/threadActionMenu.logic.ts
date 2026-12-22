@@ -12,6 +12,8 @@ export type ThreadActionMenuId =
   | "project-settings"
   | "pin"
   | "unpin"
+  | "mark-important"
+  | "unmark-important"
   | "settle"
   | "unsettle"
   | "auto-settle"
@@ -154,6 +156,7 @@ export type SidebarThreadMenuState = Omit<
   "canFind" | "autoSettleEnabled" | "groups" | "supports"
 > & {
   readonly groupRelated?: boolean;
+  readonly isImportant: boolean;
   readonly supports: Omit<ThreadActionMenuState["supports"], "autoSettleOptOut">;
   /** Delete asks first only while the confirm setting is on, so only then does it read Delete…. */
   readonly confirmsDelete: boolean;
@@ -386,6 +389,13 @@ export function buildSidebarThreadMenuItems(
             : { id: "pin" as const, label: resolve(msg({ context: "verb, pin the thread" })`Pin`) },
         ]
       : []),
+    ...(state.isSettled
+      ? []
+      : [
+          state.isImportant
+            ? { id: "unmark-important" as const, label: resolve(msg("Unmark important")) }
+            : { id: "mark-important" as const, label: resolve(msg("Mark important")) },
+        ]),
     ...(state.supports.snooze
       ? [
           state.isSnoozed

@@ -242,6 +242,7 @@ import { createSidebarShiftGuard } from "./Sidebar.shiftGuard";
 import { pickSnoozePreset, resolveSnoozePresets, type SnoozePreset } from "./Sidebar.snooze";
 import { deriveProviderEntriesByEnvironment } from "../providerInstances";
 import type { FocusFilter } from "../lite/FocusBar";
+import { IMPORTANT_TAG, importantFirst, isImportant } from "../lite/important";
 import {
   ActivityFilters,
   ActivityList,
@@ -487,6 +488,13 @@ function deriveSidebarReorderKeys(input: {
     input.visibleThreads,
   )) {
     activeKeysById.set(threadShellKey(thread), key);
+  }
+  // An important member lists above the one whose key places the group. Drops read the group's
+  // place from its first row, so that row takes the key.
+  for (const members of threadGroups(input.activeThreads).values()) {
+    if (!isImportant(members[0]!)) continue;
+    const keys = members.flatMap((thread) => activeKeysById.get(threadShellKey(thread)) ?? []);
+    activeKeysById.set(threadShellKey(members[0]!), keys.sort()[0] ?? null);
   }
   const reorderableKeys = new Set<string>();
   for (const key of input.draggableThreadKeys) {
@@ -818,6 +826,14 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     serverConfigs,
     connectedEnvironmentIds: input.connectedEnvironmentIds,
   });
+  const activeThreads =
+    optimisticDrop?.section !== "active" || optimisticDrop.order === null
+      ? partition.activeThreads
+      : orderItemsByPreferredIds({
+          items: partition.activeThreads,
+          preferredIds: optimisticDrop.order,
+          getId: threadShellKey,
+        });
   return {
     pinnedThreads:
       optimisticDrop?.section !== "pinned" || optimisticDrop.order === null
@@ -828,14 +844,8 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
             getId: threadShellKey,
           }),
     draggableThreadKeys,
-    activeThreads:
-      optimisticDrop?.section !== "active" || optimisticDrop.order === null
-        ? partition.activeThreads
-        : orderItemsByPreferredIds({
-            items: partition.activeThreads,
-            preferredIds: optimisticDrop.order,
-            getId: threadShellKey,
-          }),
+    // Project folders list by latest message, so they keep that order.
+    activeThreads: sortActiveBySend ? activeThreads : importantFirst(activeThreads),
     workingThreads: partition.workingThreads,
     snoozedThreads: partition.snoozedThreads,
     settledThreads: partition.settledThreads,
@@ -1069,6 +1079,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     reportFailure: false,
   });
   const setThreadGroup = useOrchestrationCommand(threadEnvironment.setGroup, {
+    reportFailure: false,
+  });
+  const setThreadTag = useOrchestrationCommand(threadEnvironment.setTag, {
     reportFailure: false,
   });
   const { copyToClipboard: copyPathToClipboard } = useCopyToClipboard<{ path: string }>({
@@ -2351,6 +2364,24 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       }
     })();
   };
+  const attemptSetImportant = (threadRef: ScopedThreadRef, tagged: boolean) => {
+    void (async () => {
+      const result = await setThreadTag({
+        environmentId: threadRef.environmentId,
+        input: { threadId: threadRef.threadId, tag: IMPORTANT_TAG, tagged },
+      });
+      if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+        const error = squashAtomCommandFailure(result);
+        toastManager.add(
+          stackedThreadToast({
+            type: "error",
+            title: gt`Failed to update important mark`,
+            description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
+          }),
+        );
+      }
+    })();
+  };
   const pinThreadGroup = useStableCallback((outlineId: string) => {
     const outline = groupOutlines.get(outlineId);
     if (!outline) return;
@@ -3418,6 +3449,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     }
                   : {}),
                 branch: thread.branch ?? null,
+                isImportant: isImportant(thread),
                 isPinned,
                 isSettled,
                 isSnoozed,
@@ -3505,6 +3537,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           case "unpin":
             attemptUnpin(threadRef);
+            return;
+          case "mark-important":
+          case "unmark-important":
+            attemptSetImportant(threadRef, clicked.value === "mark-important");
             return;
           case "turn-into-project": {
             const result = await turnThreadIntoProject(threadRef);
