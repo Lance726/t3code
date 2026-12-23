@@ -2,16 +2,11 @@ import { matchSharedChecks, sharedCheckKey, presentChecks } from "./sharedChecks
 import { Tag, CheckBadges, applyBadgeFrame } from "./SidebarBadges";
 import "~/index.css";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import {
-  RunId,
-  EnvironmentId,
-  ThreadId,
-  type OrchestrationV2ProjectedTurnItem,
-} from "@t3tools/contracts";
+import { RunId, EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "../../test/render";
-import { makeThreadFixture, makeStreamingTimelineFixture } from "../test-fixtures";
+import { makeThreadFixture } from "../test-fixtures";
 import { DEFAULT_UNIFIED_SETTINGS } from "@t3tools/contracts/settings";
 import { ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts";
 import { deriveProviderInstanceEntries } from "../providerInstances";
@@ -26,54 +21,28 @@ import {
   ActivityInbox,
   groupActivity,
   useSessionTree,
-  rememberLaunches,
 } from "./SessionTree";
 import { readBotPreferences } from "./botPreferences";
 import { botMentions, reviewBots } from "./bots";
 import { isImportant } from "./important";
-import { indexThreads, launchedKeys } from "./relations";
+import { indexThreads } from "./relations";
 
 const root = makeThreadFixture({ title: "Shared skills" });
 const files = makeThreadFixture({ id: ThreadId.make("mcp:launch:files"), title: "Files" });
 const mcp = makeThreadFixture({ id: ThreadId.make("mcp:launch:mcp"), title: "MCP" });
 const ref = (t: typeof root) => scopeThreadRef(t.environmentId, t.id);
 const key = (t: typeof root) => scopedThreadKey(ref(t));
-function tool(toolName: string, output: unknown): OrchestrationV2ProjectedTurnItem {
-  const first = makeStreamingTimelineFixture().visibleTurnItems[0]!;
-  if (first.item.type !== "user_message") throw new Error("Expected a user message");
-  return {
-    ...first,
-    sourceThreadId: root.id,
-    item: {
-      ...first.item,
-      threadId: root.id,
-      type: "dynamic_tool",
-      toolName,
-      input: {},
-      output,
-      status: "completed",
-    },
-  };
-}
+const forkOf = (t: typeof root, parent: typeof root): typeof root => ({
+  ...t,
+  lineage: { rootThreadId: root.id, parentThreadId: parent.id, relationshipToParent: "fork" },
+});
 
-it("keeps local launches visible after switching to a child and hides unrelated threads", async () => {
+it("keeps siblings visible after switching to a child and hides unrelated threads", async () => {
   const unrelated = makeThreadFixture({ id: ThreadId.make("other"), title: "Unrelated" });
-  const children = launchedKeys(ref(root), [
-    tool("mcp__t3-code__t3_thread_launch", { structuredContent: { threadId: files.id } }),
-    tool("t3-code.create_threads", {
-      threads: [{ threadId: mcp.id }, { threadId: unrelated.id, status: "rolled_back" }],
-    }),
-    tool("t3-code.t3_thread_read", { threadId: unrelated.id }),
-    {
-      ...tool("t3-code.t3_thread_launch", { threadId: unrelated.id }),
-      sourceThreadId: files.id,
-      visibility: "inherited",
-    },
-  ]);
-  expect(children).toEqual([key(files), key(mcp)]);
+  const forks = [forkOf(files, root), forkOf(mcp, root)];
   const open = vi.fn();
   function View({ current }: { current: typeof root }) {
-    const tree = useSessionTree([root, files, mcp, unrelated], key(current), null, false);
+    const tree = useSessionTree([root, ...forks, unrelated], key(current), null, false);
     const rows = tree.branches.get(key(root))!;
     const expanded = tree.expanded.has(key(root));
     return (
@@ -87,65 +56,55 @@ it("keeps local launches visible after switching to a child and hides unrelated 
     );
   }
   const view = (current: typeof root) => <View current={current} />;
-  try {
-    rememberLaunches(key(root), children);
-    await using screen = await render(view(root));
-    await expect.element(screen.getByText("Files")).not.toBeInTheDocument();
-    const toggle = screen.getByRole("button", { name: "Expand Shared skills" });
-    toggle.element().focus();
-    await userEvent.keyboard("{Enter}");
-    await screen.getByRole("button", { name: "Files" }).click();
-    expect(open).toHaveBeenCalledWith(ref(files));
-    await screen.rerender(view(files));
-    await expect
-      .element(screen.getByRole("button", { name: "Files" }))
-      .toHaveAttribute("aria-current", "page");
-    await expect.element(screen.getByRole("button", { name: "MCP" })).toBeVisible();
-    await expect.element(screen.getByText("Shared skills")).toBeVisible();
-    await expect.element(screen.getByText("Unrelated")).not.toBeInTheDocument();
-    await screen.getByRole("button", { name: "Collapse Shared skills" }).click();
-    await expect.element(screen.getByText("MCP")).not.toBeInTheDocument();
-    await screen.rerender(view(mcp));
-    await expect.element(screen.getByText("MCP")).toBeVisible();
-    await screen.getByRole("button", { name: "Collapse Shared skills" }).click();
-    await screen.getByRole("button", { name: "Expand Shared skills" }).click();
-    await expect.element(screen.getByText("MCP")).toBeVisible();
-    await screen.rerender(view(unrelated));
-    await expect.element(screen.getByText("Shared skills")).toBeVisible();
-  } finally {
-    localStorage.removeItem("t3.lite.launches.v1");
-  }
+  await using screen = await render(view(root));
+  await expect.element(screen.getByText("Files")).not.toBeInTheDocument();
+  const toggle = screen.getByRole("button", { name: "Expand Shared skills" });
+  toggle.element().focus();
+  await userEvent.keyboard("{Enter}");
+  await screen.getByRole("button", { name: "Files" }).click();
+  expect(open).toHaveBeenCalledWith(ref(files));
+  await screen.rerender(view(files));
+  await expect
+    .element(screen.getByRole("button", { name: "Files" }))
+    .toHaveAttribute("aria-current", "page");
+  await expect.element(screen.getByRole("button", { name: "MCP" })).toBeVisible();
+  await expect.element(screen.getByText("Shared skills")).toBeVisible();
+  await expect.element(screen.getByText("Unrelated")).not.toBeInTheDocument();
+  await screen.getByRole("button", { name: "Collapse Shared skills" }).click();
+  await expect.element(screen.getByText("MCP")).not.toBeInTheDocument();
+  await screen.rerender(view(mcp));
+  await expect.element(screen.getByText("MCP")).toBeVisible();
+  await screen.getByRole("button", { name: "Collapse Shared skills" }).click();
+  await screen.getByRole("button", { name: "Expand Shared skills" }).click();
+  await expect.element(screen.getByText("MCP")).toBeVisible();
+  await screen.rerender(view(unrelated));
+  await expect.element(screen.getByText("Shared skills")).toBeVisible();
 });
 
 it("respects native parents, nested branches, environment boundaries and archived threads", () => {
+  const child = forkOf(files, root);
   const fork = makeThreadFixture({
     id: ThreadId.make("fork"),
     lineage: { rootThreadId: root.id, parentThreadId: files.id, relationshipToParent: "fork" },
   });
-  const other = { ...files, environmentId: EnvironmentId.make("other") };
-  const threads = [root, files, fork, other, { ...mcp, archivedAt: "2026-01-01" }];
-  const links = [
-    { child: key(files), parent: key(root) },
-    { child: key(mcp), parent: key(root) },
-    { child: key(fork), parent: key(root) },
-  ];
-  const index = indexThreads(threads, links);
+  const other = { ...child, environmentId: EnvironmentId.make("other") };
+  const threads = [root, child, fork, other, { ...forkOf(mcp, root), archivedAt: "2026-01-01" }];
+  const index = indexThreads(threads);
   expect(index.branches.get(key(root))?.map((row) => [row.thread.id, row.depth])).toEqual([
     [files.id, 1],
     [fork.id, 2],
   ]);
   expect(index.roots.has(key(other))).toBe(false);
   expect(index.listed).toEqual([root, other, threads.at(-1)]);
-  expect(indexThreads(threads, [...links, { parent: key(fork), child: key(root) }]).listed).toEqual(
-    threads,
-  );
-  const pinned = { ...files, pinnedAt: "2026-01-01" };
-  expect(indexThreads([root, pinned], links).listed).toEqual([root, pinned]);
-  const separate = { ...files, group: { id: "other", name: "Other" } };
-  const separateIndex = indexThreads([root, separate, fork], links);
+  const cycle = [forkOf(root, fork), ...threads.slice(1)];
+  expect(indexThreads(cycle).listed).toEqual(cycle);
+  const pinned = { ...child, pinnedAt: "2026-01-01" };
+  expect(indexThreads([root, pinned]).listed).toEqual([root, pinned]);
+  const separate = { ...child, group: { id: "other", name: "Other" } };
+  const separateIndex = indexThreads([root, separate, fork]);
   expect(separateIndex.listed).toEqual([root, separate, fork]);
   expect(separateIndex.relatedForGrouping(key(root))).toEqual([separate, fork]);
-  expect(index.relatedForGrouping(key(root))).toEqual([files, fork]);
+  expect(index.relatedForGrouping(key(root))).toEqual([child, fork]);
 });
 
 const instanceId = ProviderInstanceId.make("codex");
@@ -371,9 +330,12 @@ it("collects settled children in a closed list and keeps their open descendants 
     },
   });
   const nested = child("nested-chat", settled);
-  const shortcut = { ...files, settledOverride, group: { id: "other", name: "Other" } };
-  const links = [{ parent: key(root), child: key(shortcut) }];
-  const index = indexThreads([root, open, settled, nested, shortcut], links);
+  const shortcut = {
+    ...forkOf(files, root),
+    settledOverride,
+    group: { id: "other", name: "Other" },
+  };
+  const index = indexThreads([root, open, settled, nested, shortcut]);
   expect(index.branches.get(key(root))?.map((row) => [row.key, row.depth])).toEqual([
     [key(open), 1],
     [key(nested), 1],
@@ -629,15 +591,10 @@ it("prioritizes unresolved reviews, separates approval from CI and respects draf
 });
 
 it("opens a cross-group shortcut without changing the canonical row or following a cycle", async () => {
-  const cross = { ...files, group: { id: "other", name: "Backend" } };
-  const tree = indexThreads(
-    [root, cross, mcp],
-    [
-      { parent: key(root), child: key(cross) },
-      { parent: key(cross), child: key(root) },
-    ],
-  );
-  expect(tree.listed).toEqual([root, cross, mcp]);
+  const cross = { ...forkOf(files, root), group: { id: "other", name: "Backend" } };
+  const threads = [forkOf(root, cross), cross, mcp];
+  const tree = indexThreads(threads);
+  expect(tree.listed).toEqual(threads);
   expect(tree.roots.has(key(cross))).toBe(false);
   const rows = tree.branches.get(key(root))!;
   expect(rows.map((r) => [r.key, r.shortcut])).toEqual([[key(cross), true]]);
@@ -657,11 +614,11 @@ it("applies changed and removed rows and replaces old data on reconnect", () => 
   const { next: initial } = applyBadgeFrame({}, JSON.stringify({ badges: { a, b: a, c: a } }));
   const { next, keys } = applyBadgeFrame(
     initial,
-    JSON.stringify({ changed: { b: { ...a, parent: "a" } }, removed: ["c"] }),
+    JSON.stringify({ changed: { b: { ...a, labels: [{ name: "New", hue: 1 }] } }, removed: ["c"] }),
   );
   expect(keys).toEqual(new Set(["b", "c"]));
   expect(next.a).toBe(initial.a);
-  expect(next.b?.parent).toBe("a");
+  expect(next.b?.labels[0]?.name).toBe("New");
   expect(next.c).toBeUndefined();
   expect(applyBadgeFrame(next, JSON.stringify({ badges: { c: a } })).next).toEqual({ c: a });
 });
@@ -933,8 +890,8 @@ it("shares only matching GitHub checks and retains native metadata and approval 
 it("keeps manual follow-ups actionable and counts canonical threads only once", () => {
   const flagged = { labels: [{ name: "待跟进", hue: 1 }], checks: {} };
   const parent = { ...root, hasActionableProposedPlan: true };
-  const child = { ...files, group: { name: "Files", id: "f" } };
-  const tree = indexThreads([parent, child, mcp], [{ parent: key(parent), child: key(child) }]);
+  const child = { ...forkOf(files, parent), group: { name: "Files", id: "f" } };
+  const tree = indexThreads([parent, child, mcp]);
   const groups = groupActivity(
     { threads: tree.byKey },
     { [key(child)]: flagged, [key(mcp)]: { labels: [{ name: "调研", hue: 2 }], checks: {} } },

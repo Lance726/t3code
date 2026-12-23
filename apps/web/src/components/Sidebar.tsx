@@ -254,7 +254,6 @@ import {
   ActivityList,
   BranchToggle,
   SessionRows,
-  LaunchObserver,
   useSessionTree,
 } from "../lite/SessionTree";
 import { useStableCallback } from "../hooks/useStableCallback";
@@ -3970,7 +3969,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 onSelect={setActivityFilter}
               />
             )}
-            {routeThreadRef ? <LaunchObserver current={routeThreadRef} /> : null}
           </SidebarGroup>
         }
       >

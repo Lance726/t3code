@@ -1,40 +1,6 @@
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type {
-  EnvironmentThreadShell,
-  ThreadStructureVisibleTurnItem,
-} from "@t3tools/client-runtime/state/models";
-import { isListedThreadLineage, ThreadId, type ScopedThreadRef } from "@t3tools/contracts";
-import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
-import { compactDynamicToolOutput } from "@t3tools/shared/toolOutput";
-
-export function launchedKeys(
-  current: ScopedThreadRef,
-  items: readonly ThreadStructureVisibleTurnItem[],
-) {
-  const keys = new Set<string>();
-  for (const { sourceThreadId, item } of items) {
-    if (
-      sourceThreadId !== current.threadId ||
-      item.type !== "dynamic_tool" ||
-      item.status !== "completed"
-    )
-      continue;
-    const tool = resolveT3McpToolId(item.toolName);
-    if (tool !== "t3_thread_launch" && tool !== "create_threads") continue;
-    const result = compactDynamicToolOutput(item.output, item.toolName);
-    if (!result || result.isError || result.status === "rolled_back") continue;
-    for (const child of tool === "create_threads" ? (result.threads ?? []) : [result]) {
-      if (!child.threadId || child.status === "rolled_back" || child.threadId === current.threadId)
-        continue;
-      keys.add(
-        scopedThreadKey(scopeThreadRef(current.environmentId, ThreadId.make(child.threadId))),
-      );
-    }
-  }
-  return [...keys];
-}
-
-type Link = { readonly parent: string; readonly child: string };
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import { isListedThreadLineage } from "@t3tools/contracts";
 
 type Thread = EnvironmentThreadShell;
 export type Child = {
@@ -50,7 +16,6 @@ export function keyOf(t: Thread) {
 
 export function indexThreads(
   threads: readonly Thread[],
-  links: readonly Link[] = [],
   projectScope: ReadonlySet<string> | null = null,
   folders = false,
 ) {
@@ -69,8 +34,6 @@ export function indexThreads(
     const parent = local ? scopeThreadRef(t.environmentId, local) : t.delegatedFrom;
     if (parent) parents.set(key, scopedThreadKey(parent));
   }
-  for (const { parent, child } of links)
-    if (!parents.has(child) && byKey.has(child)) parents.set(child, parent);
   const children = new Map<string, string[]>();
   const nested = new Set<string>();
   const shortcuts = new Set<string>();
