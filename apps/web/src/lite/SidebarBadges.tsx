@@ -12,7 +12,6 @@ import { SharedTooltipTrigger } from "../components/ui/shared-tooltip";
 import { connect } from "./endpoint";
 
 const badge = Schema.Struct({
-  parent: Schema.optionalKey(Schema.String),
   labels: Schema.Array(Schema.Struct({ name: Schema.String, hue: Schema.Int })),
   checks: Schema.Record(
     Schema.String,
@@ -49,10 +48,6 @@ const decode = Schema.decodeUnknownSync(
 export type Badges = Readonly<Record<string, Badge>>;
 const listeners = new Map<() => void, string | undefined>();
 let data: Badges = {};
-let parents: readonly { child: string; parent: string }[] = [];
-export function useLaunchLinks() {
-  return useSyncExternalStore(subscribe, () => parents);
-}
 export function useActivityBadges() {
   return useSyncExternalStore(subscribe, () => data);
 }
@@ -103,11 +98,6 @@ function start() {
       try {
         const { next, keys } = applyBadgeFrame(data, event.data);
         delay = 1000;
-        if (!keys || [...keys].some((key) => data[key]?.parent !== next[key]?.parent)) {
-          parents = Object.entries(next).flatMap(([child, row]) =>
-            row.parent ? [{ child, parent: row.parent }] : [],
-          );
-        }
         byPullRequest.clear();
         for (const [thread, row] of Object.entries(next)) {
           const prefix = thread.slice(0, thread.indexOf(":") + 1);

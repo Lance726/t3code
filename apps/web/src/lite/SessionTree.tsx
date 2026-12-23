@@ -7,13 +7,12 @@ import { ProviderInstanceIcon } from "../components/chat/ProviderInstanceIcon";
 import { SharedTooltipTrigger } from "../components/ui/shared-tooltip";
 import { shouldShowInstanceBadge } from "../providerInstances";
 import { useFormattingLocale } from "../i18n/I18nProvider";
-import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   type EnvironmentThreadShell,
   threadFollowsConnection,
 } from "@t3tools/client-runtime/state/models";
 import type { ScopedThreadRef } from "@t3tools/contracts";
-import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
 import {
   ArrowUpRightIcon,
@@ -28,17 +27,11 @@ import {
   ChevronRightIcon,
 } from "lucide-react";
 import { useAtomMount } from "@effect/atom-react";
-import { useEffect, useState } from "react";
-import {
-  readLocalStorageValue,
-  writeLocalStorageValue,
-  useLocalStorage,
-} from "../hooks/useLocalStorage";
-import { useQuietThreadVisibleTurnItems } from "../state/entities";
+import { useState } from "react";
 import { threadFamilies } from "../state/threads";
 import { Button } from "../components/ui/button";
 import { ImportantFlag, isImportant } from "./important";
-import { indexThreads, launchedKeys, keyOf, type Child } from "./relations";
+import { indexThreads, keyOf, type Child } from "./relations";
 import { resolveThreadLastVisitedAt } from "../components/Sidebar.logic";
 import {
   RelativeTimeLabel,
@@ -59,32 +52,8 @@ import {
   useActivityBadges,
   ThreadTag,
   ThreadChecks,
-  useLaunchLinks,
 } from "./SidebarBadges";
 import { useStableCallback } from "../hooks/useStableCallback";
-
-const Links = Schema.Array(Schema.Struct({ parent: Schema.String, child: Schema.String }));
-const empty: typeof Links.Type = [];
-
-const storageKey = "t3.lite.launches.v1";
-
-export function rememberLaunches(parent: string, children: readonly string[]) {
-  if (!children.length) return;
-  const links = readLocalStorageValue(storageKey, empty, Links);
-  const known = new Set(links.map((link) => link.child));
-  const added = children.filter((child) => !known.has(child)).map((child) => ({ parent, child }));
-  if (added.length)
-    writeLocalStorageValue(storageKey, [...links, ...added].slice(-512), empty, Links);
-}
-
-export function LaunchObserver({ current }: { current: ScopedThreadRef }) {
-  const items = useQuietThreadVisibleTurnItems(current);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- retain launch IDs after the parent's projection unloads
-  useEffect(() => {
-    rememberLaunches(scopedThreadKey(current), launchedKeys(current, items));
-  }, [current, items]);
-  return null;
-}
 
 type Thread = EnvironmentThreadShell;
 type Visits = Readonly<Record<string, string>>;
@@ -124,14 +93,7 @@ export function useSessionTree(
   scope: ReadonlySet<string> | null,
   folders: boolean,
 ) {
-  const [links] = useLocalStorage(storageKey, empty, Links);
-  const launches = useLaunchLinks();
-  const tree = indexThreads(
-    threads,
-    launches.length ? [...launches, ...links] : links,
-    scope,
-    folders,
-  );
+  const tree = indexThreads(threads, scope, folders);
   const [overrides, setOverrides] = useState(new Map<string, boolean>());
   const [last, setLast] = useState(active);
   if (last !== active) {
