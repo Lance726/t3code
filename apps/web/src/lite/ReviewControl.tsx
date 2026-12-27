@@ -9,7 +9,8 @@ import {
   RotateCcwIcon,
   Settings2Icon,
 } from "lucide-react";
-import type { EnvironmentId, ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { UnifiedSettings } from "@t3tools/contracts/settings";
 import { Button } from "../components/ui/button";
 import {
@@ -99,6 +100,7 @@ export function ReviewControl(props: ReviewProps) {
       .open({
         text: bot.prompt,
         titleSeed: bot.name,
+        draftAttachments: [],
         attachments: [],
         ...(selection ? { modelSelection: selection } : {}),
       })

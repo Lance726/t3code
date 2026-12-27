@@ -1,4 +1,5 @@
-import { ModelSelection, type EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ModelSelection } from "@t3tools/contracts/modelSelection";
 import * as Schema from "effect/Schema";
 import { readLocalStorageValue, useLocalStorage } from "../hooks/useLocalStorage";
 import { isProviderInstancePickerReady, type ProviderInstanceEntry } from "../providerInstances";

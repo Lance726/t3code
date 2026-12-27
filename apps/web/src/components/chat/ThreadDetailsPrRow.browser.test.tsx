@@ -419,7 +419,7 @@ it("stops the row's native checks timer only while the matching Lite snapshot is
   await view();
   expect(state.snapshot).toHaveBeenCalledWith("environment:owner/repo#1");
   expect(state.checkRefresh).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }));
-  await expect.element(page.getByText("1 of 1 running")).toBeVisible();
+  await expect.element(page.getByRole("button", { name: /^Open checks: .*running/ })).toBeVisible();
   for (const unavailable of [
     { shared: { ...shared, head: "other" } },
     { shared: { ...shared, observedAt: 1 } },

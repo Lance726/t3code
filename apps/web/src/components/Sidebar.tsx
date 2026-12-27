@@ -57,6 +57,7 @@ import {
   pinnedThreadsByGroup,
   threadGroupDestinations,
   threadGroupPinTargets,
+  threadGroups,
 } from "@t3tools/client-runtime/state/thread-groups";
 import {
   filterSearchableThreads,
@@ -1270,7 +1271,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const tree = useSessionTree(
     threads,
     routeThreadKey,
-    chosenScopeProjectKeys,
+    chosenProjectScope.scopedProjectKeys,
     boringSidebarEnabled,
   );
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();

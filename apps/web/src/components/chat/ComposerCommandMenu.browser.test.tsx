@@ -19,6 +19,7 @@ function Composer() {
       {open && (
         <ComposerCommandMenu
           listId="composer-suggestions"
+          mentions={null}
           composerFormRef={composerFormRef}
           items={[]}
           resolvedTheme="light"

@@ -12,7 +12,7 @@ import {
   type EnvironmentThreadShell,
   threadFollowsConnection,
 } from "@t3tools/client-runtime/state/models";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT } from "gt-react";
 import {
   ArrowUpRightIcon,

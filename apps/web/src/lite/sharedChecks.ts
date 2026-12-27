@@ -1,4 +1,8 @@
-import type { PullRequestCheck, PullRequestChecks, PullRequestDetail } from "@t3tools/contracts";
+import type {
+  PullRequestCheck,
+  PullRequestChecks,
+  PullRequestDetail,
+} from "@t3tools/contracts/pullRequest";
 import { useDeadlinePassed } from "../hooks/useDeadline";
 import { useCheckState } from "./SidebarBadges";
 

@@ -2,13 +2,13 @@ import { matchSharedChecks, sharedCheckKey, presentChecks } from "./sharedChecks
 import { Tag, CheckBadges, applyBadgeFrame } from "./SidebarBadges";
 import "~/index.css";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { RunId, EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { RunId, EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "../../test/render";
 import { makeThreadFixture } from "../test-fixtures";
 import { DEFAULT_UNIFIED_SETTINGS } from "@t3tools/contracts/settings";
-import { ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts";
+import { ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { deriveProviderInstanceEntries } from "../providerInstances";
 import { ProviderLimitStrip } from "./ProviderLimits";
 import { FocusBar } from "./FocusBar";
@@ -282,6 +282,7 @@ it("selecting a review preset waits for the primary action and sends the same pr
   expect(open).toHaveBeenCalledExactlyOnceWith({
     text: botMentions("cross")[0]!.prompt,
     titleSeed: "CrossReview",
+    draftAttachments: [],
     attachments: [],
   });
   expect(botMentions("bot")).toHaveLength(reviewBots.length);

@@ -313,6 +313,7 @@ export function QueuedRunsControl({
     setBusyRunId(runId);
     const started = await props.onSideChat({
       ...message,
+      draftAttachments: [],
       titleSeed: deriveThreadTitleSeed({ ...message, fallbackLabels: [] }, messages),
       modelSelection: modelSelection ?? entry.run.modelSelection,
       claim: async () => {
@@ -342,7 +343,6 @@ export function QueuedRunsControl({
           interactionMode: thread.interactionMode,
           dispatchMode: "queue",
           createdAt: new Date().toISOString(),
-          resendUntilAnswered: true,
         },
       });
     }

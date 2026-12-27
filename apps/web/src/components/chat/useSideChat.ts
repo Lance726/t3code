@@ -98,8 +98,7 @@ export function useSideChat(input: {
     const readShell = (targetThreadId: ThreadId) =>
       readThreadShell(scopeThreadRef(threadRef.environmentId, targetThreadId));
     // A claimed message settles below: once it left its queue, no retry can find it there.
-    const turnKey =
-      message === undefined || message.claim ? undefined : sideChatTurnKey(message);
+    const turnKey = message === undefined || message.claim ? undefined : sideChatTurnKey(message);
     const reused = reuseUnconfirmed
       ? unconfirmedForks.readReusable(threadRef, readShell, turnKey)
       : null;

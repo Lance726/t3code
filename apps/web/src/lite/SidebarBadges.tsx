@@ -1,4 +1,5 @@
-import { PullRequestCheckStatus, type ThreadPullRequestLink } from "@t3tools/contracts";
+import { PullRequestCheckStatus } from "@t3tools/contracts/pullRequest";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
 import { useSyncExternalStore } from "react";

@@ -1830,9 +1830,8 @@ it("shows a side chat once under its parent and filters across groups", async ()
   vi.mocked(useEnvironmentMachines).mockReturnValue(new Map([[proj.environmentId, "laptop"]]));
   stack.defer(() => vi.mocked(useEnvironmentIdentities).mockRestore());
   stack.defer(() => vi.mocked(useEnvironmentMachines).mockRestore());
-  const config = { environment: { capabilities: {} } } as unknown as EnvironmentServerConfig;
-  vi.mocked(useServerConfigs).mockReturnValue(new Map([[proj.environmentId, config]]));
-  stack.defer(() => vi.mocked(useServerConfigs).mockRestore());
+  vi.mocked(useServerConfigEnvironmentIds).mockReturnValue(new Set([proj.environmentId]));
+  stack.defer(() => vi.mocked(useServerConfigEnvironmentIds).mockRestore());
   const shared = {
     environmentId: proj.environmentId,
     projectId: proj.id,
@@ -1988,14 +1987,7 @@ it("lists important threads first in their group and marks one from the row menu
   vi.mocked(readEnvironmentScope).mockReturnValue(true);
   vi.mocked(useOrchestrationCommand).mockReturnValue(dispatch);
   vi.mocked(useProjects).mockReturnValue([proj]);
-  vi.mocked(useServerConfigs).mockReturnValue(
-    new Map([
-      [
-        proj.environmentId,
-        { environment: { capabilities: {} } } as unknown as EnvironmentServerConfig,
-      ],
-    ]),
-  );
+  vi.mocked(useServerConfigEnvironmentIds).mockReturnValue(new Set([proj.environmentId]));
   vi.mocked(useThreadRouteTarget).mockReturnValue(null);
   vi.mocked(useQuietThreadShells).mockReturnValue([
     thread("A1", "Alpha"),
@@ -2008,7 +2000,7 @@ it("lists important threads first in their group and marks one from the row menu
     vi.mocked(readEnvironmentScope).mockReset();
     vi.mocked(useOrchestrationCommand).mockReset();
     vi.mocked(useProjects).mockReset();
-    vi.mocked(useServerConfigs).mockReset();
+    vi.mocked(useServerConfigEnvironmentIds).mockReset();
     vi.mocked(useThreadRouteTarget).mockReset();
     vi.mocked(useQuietThreadShells).mockReset();
   });

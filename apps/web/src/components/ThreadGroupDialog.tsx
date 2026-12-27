@@ -333,10 +333,7 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
             {request.kind === "add" && request.related && (
               <div className="mb-3 max-h-36 overflow-y-auto">
                 {pendingThreads.map((t) => (
-                  <label
-                    key={threadKey(t)}
-                    className="flex min-h-7 items-center gap-2 text-sm"
-                  >
+                  <label key={threadKey(t)} className="flex min-h-7 items-center gap-2 text-sm">
                     <Checkbox
                       disabled={busy}
                       checked={!excluded.has(threadKey(t))}
@@ -384,8 +381,7 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
               <div className="mt-3 flex flex-col">
                 {groups
                   .filter(
-                    (g) =>
-                      selected.some((t) => t.group?.id !== g.group.id) && matchesSearch(g),
+                    (g) => selected.some((t) => t.group?.id !== g.group.id) && matchesSearch(g),
                   )
                   .map(({ group: g }) => (
                     <button

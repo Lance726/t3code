@@ -961,7 +961,7 @@ it("moves a queued message or the draft to a side chat while a turn runs", async
   await expect.element(move).toBeEnabled();
   await move.click();
   await settle(6);
-  await rejectPendingCommand("Side chats are paused.");
+  await rejectPendingCommand("Side chats are paused.", new Error("Side chats are paused."));
   await vi.waitFor(() =>
     expect(sent()).toContainEqual(
       expect.objectContaining({
@@ -973,8 +973,30 @@ it("moves a queued message or the draft to a side chat while a turn runs", async
     ),
   );
 
-  held = null;
+  // Delivery is unconfirmed: queueing the message again could run it twice.
+  using _projection = answerRpc(ORCHESTRATION_V2_WS_METHODS.getThreadProjection, () =>
+    Effect.die("offline"),
+  );
+  const requeued = () =>
+    sent().filter(
+      (command) => command.type === "message.dispatch" && command.threadId === thread.id,
+    );
   await expect.element(move).toBeEnabled();
+  const queuedBefore = requeued().length;
+  const unconfirmedAt = sent().length;
+  await move.click();
+  const [unconfirmedFork] = await settle(unconfirmedAt + 3);
+  await rejectPendingCommand("The connection dropped.");
+  const { targetThreadId } = unconfirmedFork as { targetThreadId: ThreadId };
+  await vi.waitFor(() =>
+    expect(readComposerDraftPrompt(scopeThreadRef(ENVIRONMENT_ID, targetThreadId))).toBe(
+      "Look at the review comments",
+    ),
+  );
+  await expect.element(move).toBeEnabled();
+  expect(requeued()).toHaveLength(queuedBefore);
+
+  held = null;
   const before = sent().length;
   await move.click();
   const [fork, cancel, message] = await settle(before + 3);
@@ -1981,7 +2003,7 @@ it("filters @ mentions without losing the caret and inserts a workspace path via
   await insertText("请看，@/Side");
   await expect.element(drawer.getByText("Sidebar.tsx")).toBeVisible();
   await expect.element(drawer.getByText(sibling.title)).not.toBeInTheDocument();
-  expect(paths).toHaveBeenCalledWith(expect.objectContaining({ query: "Side" }));
+  expect(paths).toHaveBeenCalledWith(expect.objectContaining({ query: "Side" }), expect.anything());
   await userEvent.keyboard("{Enter}");
   await expect.element(editor).toHaveTextContent("请看，Sidebar.tsx");
   expect(readComposerDraftPrompt(scopeThreadRef(ENVIRONMENT_ID, thread.id))).toContain(
