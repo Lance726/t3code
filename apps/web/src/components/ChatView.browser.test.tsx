@@ -38,11 +38,12 @@ import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
-import { expect, it, vi } from "vite-plus/test";
+import { expect, it, onTestFinished, vi } from "vite-plus/test";
 import { cdp, page, userEvent } from "vite-plus/test/browser";
 
 // The route loads ChatView lazily, and its first transform (React Compiler over ~4k lines)
 // takes 6-11s; importing it here keeps that out of the test's timeout.
+import appCss from "~/index.css?inline";
 import "~/components/ChatView";
 import { deriveTimelineWorking } from "~/components/ChatView.logic";
 import { environmentCatalog } from "~/connection/catalog";
@@ -61,11 +62,13 @@ import {
   readVoiceRecording,
   saveVoiceRecording,
 } from "~/lib/voiceRecordingStore";
+import { useFocusViewStore } from "~/lite/focusViewStore";
 import { useRightPanelStore } from "~/rightPanelStore";
 import {
   addPreparingComposerImages,
   removePreparingComposerImages,
 } from "~/components/chat/preparingComposerImages";
+import { readTimelinePosition } from "~/components/chat/timelineScrollAnchoring";
 import { buildAskAboutPullRequestHandoff } from "~/components/pullRequest/pullRequestDetail.logic";
 import { writeHandoffToComposer } from "~/components/pullRequest/usePullRequestActions";
 import { openThreadPopout, threadPopoutWindow } from "~/threadPopoutStore";
@@ -1430,6 +1433,83 @@ it("opening the right panel keeps the chat on screen", async () => {
     expect(document.querySelector("[data-active-tab='true']")).toHaveTextContent("Diff"),
   );
   await expect.element(page.getByTestId("composer-editor")).toBeVisible();
+});
+
+it("the focus view collapses the panels, keeps each thread's place, and restores the layout", async () => {
+  useFocusViewStore.setState(useFocusViewStore.getInitialState(), true);
+  const style = document.createElement("style");
+  style.textContent = appCss;
+  document.head.append(style);
+  onTestFinished(() => style.remove());
+  const first = threadWithHistory("focus-first", 12);
+  const second: FakeThread = { ...threadWithHistory("focus-second", 1), failed: true };
+  using _environment = installFakeEnvironment([first, second]);
+  await page.viewport(1500, 900);
+  await using app = await openApp(`/${ENVIRONMENT_ID}/${first.id}`);
+  const secondKey = scopedThreadKey(scopeThreadRef(ENVIRONMENT_ID, second.id));
+  const composer = (thread: FakeThread) =>
+    page.getByRole("textbox", { name: `Message ${thread.title}`, exact: true });
+  const focus = page.getByRole("button", { name: "Focus view" });
+  const step = page.getByRole("textbox", { name: "Next step" });
+  const sidebar = () => document.querySelector("[data-app-sidebar]")?.closest("[data-state]");
+  const details = () => document.querySelector("aside[data-workspace-area='details']");
+  const timeline = () => document.querySelector<HTMLElement>(".messages-timeline-scroll")!;
+  await expect.element(composer(first)).toBeVisible();
+  await vi.waitFor(() => expect(details()).toBeVisible());
+  await expect.element(step).not.toBeInTheDocument();
+  act(() => useRightPanelStore.getState().open(scopeThreadRef(ENVIRONMENT_ID, second.id), "diff"));
+
+  await focus.click();
+  await vi.waitFor(() => expect(sidebar()).toHaveAttribute("data-state", "collapsed"));
+  expect(details()).toBeNull();
+  // Quitting here still leaves the layout to restore.
+  expect(localStorage.getItem("t3code:lite-focus-view:v1")).toContain('"sidebarOpen":true');
+  await expect.element(page.getByRole("img", { name: "Failed: 1" })).toBeVisible();
+  await expect.element(page.getByRole("button", { name: "GPT-5.4" }).first()).toBeVisible();
+
+  await userEvent.click(step);
+  await insertText("Check the width clamp");
+  await userEvent.keyboard("{Enter}");
+  await userEvent.click(composer(first));
+  await insertText("half a thought");
+  timeline().dispatchEvent(new WheelEvent("wheel", { deltaY: -400, bubbles: true }));
+  timeline().scrollTop = 400;
+  const firstKey = scopedThreadKey(scopeThreadRef(ENVIRONMENT_ID, first.id));
+  await vi.waitFor(() =>
+    expect(readTimelinePosition(firstKey)).toMatchObject({ scrollOffset: 400, atEnd: false }),
+  );
+
+  await act(() =>
+    app.router.navigate({
+      to: "/$environmentId/$threadId",
+      params: { environmentId: ENVIRONMENT_ID, threadId: second.id },
+    }),
+  );
+  await expect.element(composer(second)).toHaveTextContent("");
+  await expect.element(step).toHaveValue("");
+  expect(useRightPanelStore.getState().byThreadKey[secondKey]?.isOpen).toBe(false);
+
+  await page.getByRole("button", { name: `Continue last: ${first.title}` }).click();
+  await expect.element(composer(first)).toHaveTextContent("half a thought");
+  await expect.element(step).toHaveValue("Check the width clamp");
+  await vi.waitFor(() => expect(Math.abs(timeline().scrollTop - 400)).toBeLessThan(2));
+
+  // The collapsed panels still open from their own toggles.
+  await page.getByRole("button", { name: "Toggle thread details panel" }).click();
+  await vi.waitFor(() =>
+    expect(document.querySelector("[data-thread-details-card]")).toBeVisible(),
+  );
+  await userEvent.keyboard("{Escape}");
+  await page.getByRole("button", { name: "Clear next step" }).click();
+  await expect.element(step).toHaveValue("");
+
+  await focus.click();
+  await vi.waitFor(() => expect(sidebar()).toHaveAttribute("data-state", "expanded"));
+  await vi.waitFor(() => expect(details()).toBeVisible());
+  await expect.element(step).not.toBeInTheDocument();
+  await expect.element(page.getByRole("img", { name: "Failed: 1" })).not.toBeInTheDocument();
+  expect(useRightPanelStore.getState().byThreadKey[secondKey]?.isOpen).toBe(true);
+  await expect.element(composer(first)).toHaveTextContent("half a thought");
 });
 
 it("leaves a deleted thread's link when the environment has no other threads", async () => {

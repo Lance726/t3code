@@ -458,7 +458,7 @@ function RowList({ rows, active, onOpen, providers }: RowsProps) {
   });
 }
 
-type Scope = {
+export type Scope = {
   threads: ReadonlyMap<string, Thread>;
   snoozed?: ReadonlySet<string>;
   settled?: ReadonlySet<string>;
@@ -478,13 +478,17 @@ type FocusReason =
 type FocusEntry = { thread: Thread; reason: FocusReason | "completed"; completedAt?: string };
 type Groups = Record<FocusFilter | "completed", FocusEntry[]>;
 
-function reviewSignal(thread: Thread, checks: Badges[string]["checks"] | undefined) {
-  if (!checks || thread.pullRequests.length === 0) return null;
-  const open = thread.pullRequests.flatMap((pr) => {
+function openChecks(thread: Thread, checks: Badges[string]["checks"] | undefined) {
+  if (!checks) return [];
+  return thread.pullRequests.flatMap((pr) => {
     if (pr.snapshot?.state !== "open" || pr.host.toLowerCase() !== "github.com") return [];
     const check = checks[pr.repository.toLowerCase() + "#" + pr.number];
     return check ? [{ ...check, draft: check.draft ?? pr.snapshot.isDraft }] : [];
   });
+}
+
+function reviewSignal(thread: Thread, checks: Badges[string]["checks"] | undefined) {
+  const open = openChecks(thread, checks);
   if (open.some((c) => c.ci === "failing")) return "failed";
   if (open.some((c) => (c.unresolved ?? 0) > 0)) return "discussions";
   if (open.some((c) => c.changesRequested)) return "changes";
@@ -538,6 +542,31 @@ export function groupActivity(
     }
   }
   return groups;
+}
+
+export interface AlertCounts {
+  readonly pending: number;
+  readonly failed: number;
+}
+
+export function threadAlerts(scope: Scope, badges: Badges, visits: Visits): AlertCounts {
+  const { attention } = groupActivity(scope, badges, visits);
+  const failed = attention.filter(
+    ({ thread, reason }) =>
+      reason === "failed" ||
+      (reason === "direct" && resolveThreadListRowStatus(activityRow(thread)) === "failed"),
+  ).length;
+  return { pending: attention.length - failed, failed };
+}
+
+/** The open pull requests listed in the thread's details that need work. */
+export function detailAlerts(thread: Thread, badge: Badges[string] | undefined): AlertCounts {
+  const open = openChecks(thread, badge?.checks);
+  const failed = open.filter((check) => check.ci === "failing").length;
+  const pending = open.filter(
+    (check) => check.ci !== "failing" && ((check.unresolved ?? 0) > 0 || check.changesRequested),
+  ).length;
+  return { pending, failed };
 }
 
 export function ActivityFilters(

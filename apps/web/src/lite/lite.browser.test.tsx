@@ -19,7 +19,9 @@ import {
   BranchToggle,
   ActivityList,
   ActivityInbox,
+  detailAlerts,
   groupActivity,
+  threadAlerts,
   useSessionTree,
 } from "./SessionTree";
 import { readBotPreferences } from "./botPreferences";
@@ -735,6 +737,9 @@ it("places each thread in one inbox section, promotes review work and skips defe
     groups.unread.length,
     groups.waiting.length,
   ]).toEqual([2, 1, 1, 2]);
+  expect(threadAlerts({ threads }, badges, {})).toEqual({ pending: 2, failed: 1 });
+  expect(detailAlerts(review, badges[key(review)])).toEqual({ pending: 1, failed: 0 });
+  expect(detailAlerts(deferred, badges[key(deferred)])).toEqual({ pending: 0, failed: 1 });
   await screen.getByRole("button", { name: /Next/ }).click();
   expect(open).toHaveBeenCalledWith(ref(review));
   await userEvent.keyboard("n");

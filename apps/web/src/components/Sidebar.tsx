@@ -248,6 +248,7 @@ import { createSidebarShiftGuard } from "./Sidebar.shiftGuard";
 import { pickSnoozePreset, resolveSnoozePresets, type SnoozePreset } from "./Sidebar.snooze";
 import { deriveProviderEntriesByEnvironment } from "../providerInstances";
 import type { FocusFilter } from "../lite/FocusBar";
+import { FocusSidebarAlerts } from "../lite/FocusView";
 import { IMPORTANT_TAG, importantFirst, isImportant } from "../lite/important";
 import {
   BranchFamily,
@@ -3961,6 +3962,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 </SharedTooltipTrigger>
               </div>
             ) : null}
+            <FocusSidebarAlerts
+              threads={tree.byKey}
+              snoozed={snoozedThreadKeys}
+              settled={settledThreadKeys}
+            />
             {!isSearchingThreads && !showRecentSearches && tree.byKey.size > 0 && (
               <ActivityFilters
                 threads={tree.byKey}

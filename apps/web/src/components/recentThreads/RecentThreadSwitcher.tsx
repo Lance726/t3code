@@ -35,6 +35,7 @@ import {
 } from "../../threadRoutes";
 import { textDirection } from "~/textDirection";
 import { useUiStateStore } from "../../uiStateStore";
+import { recordFocusVisit } from "../../lite/focusViewStore";
 import { useProjectLookups } from "../CommandPaletteLookups";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { sidebarProviderEntriesAtom } from "../Sidebar";
@@ -197,7 +198,9 @@ function createRecentThreadSwitcher(router: AnyRouter, registry: AtomRegistry.At
     if (view !== null && !view.open.shown) dispatch({ type: "cancel" });
   };
   const recordVisit = (ref: ScopedThreadRef | null) => {
-    if (ref !== null) recordThreadVisit(scopedThreadKey(ref));
+    if (ref === null) return;
+    recordThreadVisit(scopedThreadKey(ref));
+    recordFocusVisit(scopedThreadKey(ref));
   };
 
   const start = () => {

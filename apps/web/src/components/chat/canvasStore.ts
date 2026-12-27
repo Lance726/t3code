@@ -151,7 +151,8 @@ export function resolveChatCanvasModel({
   detailsCardMeasurement,
   threadRef,
   preview,
-  detailsCardInlineOpen,
+  detailsCardInlineOpen: inlineOpen,
+  detailsCardCollapsed = false,
 }: {
   measurements: ChatCanvasMeasurements;
   detailsCardMeasurement: DetailsCardMeasurement | null;
@@ -159,7 +160,10 @@ export function resolveChatCanvasModel({
   threadRef: ScopedThreadRef | null;
   preview: ChatCanvasPreview | null;
   detailsCardInlineOpen: boolean;
+  /** Lite's focus view keeps the card behind its toggle, however much room there is. */
+  detailsCardCollapsed?: boolean;
 }) {
+  const detailsCardInlineOpen = inlineOpen && !detailsCardCollapsed;
   const container = { width: measurements.width, height: measurements.height };
   const { findBar } = measurements;
   const detailsCardTopInset = findBar?.bottom ?? 0;
@@ -230,15 +234,17 @@ export function resolveChatCanvasModel({
       : null);
   const openLayout =
     detailsCardInlineOpen || !openCard || !preview ? layout : resolveLayout(openCard);
-  const detailsCardPlacement = resolveThreadDetailsCardLayout({
-    container,
-    narrowestWidth: measurements.narrowestWidth ?? measurements.width,
-    width: measurements.detailsCardWidth,
-    lane,
-    frame: openLayout.frame,
-    overlapsDetailsCard: openLayout.overlapsDetailsCard,
-    topInset: detailsCardTopInset,
-  });
+  const detailsCardPlacement = detailsCardCollapsed
+    ? null
+    : resolveThreadDetailsCardLayout({
+        container,
+        narrowestWidth: measurements.narrowestWidth ?? measurements.width,
+        width: measurements.detailsCardWidth,
+        lane,
+        frame: openLayout.frame,
+        overlapsDetailsCard: openLayout.overlapsDetailsCard,
+        topInset: detailsCardTopInset,
+      });
   const detailsCardMode: ThreadPanelPresentation = detailsCardPlacement ? "inline" : "popover";
   return {
     container,

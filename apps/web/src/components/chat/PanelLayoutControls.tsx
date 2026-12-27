@@ -33,6 +33,7 @@ export interface PanelLayoutControlsProps {
   threadPanelPresentation: ThreadPanelPresentation;
   threadPanelPopoverHandle?: ReturnType<typeof PopoverCreateHandle>;
   threadPanelShortcutLabel: string | null;
+  threadPanelBadge?: ReactNode;
   rightPanelAvailable: boolean;
   rightPanelOpen: boolean;
   rightPanelShortcutLabel: string | null;
@@ -53,6 +54,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   threadPanelPresentation,
   threadPanelPopoverHandle,
   threadPanelShortcutLabel,
+  threadPanelBadge,
   rightPanelAvailable,
   rightPanelOpen,
   rightPanelShortcutLabel,
@@ -78,7 +80,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   );
   const threadPanelControl = (
     <SharedTooltipTrigger
-      render={<span className="flex shrink-0" data-thread-panel-toggle />}
+      render={<span className="relative flex shrink-0" data-thread-panel-toggle />}
       label={
         threadPanelShortcutLabel
           ? gt`Toggle thread details (${{ shortcut: threadPanelShortcutLabel }})`
@@ -91,6 +93,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       ) : (
         threadPanelToggle
       )}
+      {threadPanelBadge}
     </SharedTooltipTrigger>
   );
 

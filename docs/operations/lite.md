@@ -12,6 +12,12 @@ tag matching About T3 Code. Leave the bundled frontend available for recovery.
 - Toggle **Activity** beside Search to see pending requests and failures first,
   then working threads and unread results across groups in the current scope.
   Select it again to return to the grouped list.
+- Choose **Focus** in the chat header to collapse the sidebar, the thread details
+  and the right panels. Their toggles still open them, and the sidebar and details
+  toggles count failures and items that need attention. Choose **Focus** again
+  to restore the earlier layout, also after a restart. While focused, note an
+  optional **Next step** for each thread, or use **Continue last** to return to the
+  previous one. Drafts are kept. The reading position is kept until the app restarts.
 - Long questions scroll in the question area above the answer field. Use the
   header to collapse the options when you need more room to type.
 - Fork, delegation and subagent metadata take priority. For independent launches,
