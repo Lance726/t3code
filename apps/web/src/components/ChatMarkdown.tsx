@@ -1262,12 +1262,19 @@ function useChatMarkdownState(
         findWorkspaceMatch: () => findWorkspaceFileMatch(fileLinkMeta),
       });
     const isAppBundle = isMacOS && fileLinkMeta.filePath.endsWith(".app");
-    const canOpenApp =
+    // The file manager opens a file in its default app.
+    const openInDefaultApp =
       environmentId !== null &&
-      isAppBundle &&
       isClientHost &&
       canOperateHost &&
-      availableEditors.includes("file-manager");
+      availableEditors.includes("file-manager")
+        ? async () =>
+            openInEditor({
+              environmentId,
+              input: { cwd: (await resolveHostPath()).absolutePath, editor: "file-manager" },
+            })
+        : undefined;
+    const canOpenApp = isAppBundle && openInDefaultApp !== undefined;
     const mediaPath = mediaSource ?? fileLinkMeta.filePath;
     const canPreviewMedia =
       mediaMimeTypeFromExtension(
@@ -1308,11 +1315,7 @@ function useChatMarkdownState(
         threadRef={threadRef}
         onOpen={
           canOpenApp
-            ? async () =>
-                openInEditor({
-                  environmentId,
-                  input: { cwd: (await resolveHostPath()).absolutePath, editor: "file-manager" },
-                })
+            ? openInDefaultApp
             : canUseShellActions
               ? async () =>
                   openInPreferredEditor(
@@ -1362,6 +1365,9 @@ function useChatMarkdownState(
           canPreviewFiles && isBrowserPreviewFile(fileLinkMeta.filePath)
             ? () => openMarkdownFileInPreview(fileLinkMeta.filePath)
             : undefined
+        }
+        onOpenInSystemBrowser={
+          /\.html?$/i.test(fileLinkMeta.filePath) ? openInDefaultApp : undefined
         }
       >
         {linkLabel}

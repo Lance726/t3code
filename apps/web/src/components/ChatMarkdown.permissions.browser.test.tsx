@@ -1,3 +1,4 @@
+import { RegistryContext } from "@effect/atom-react";
 import { AuthOrchestrationOperateScope, type AuthEnvironmentScope } from "@t3tools/contracts/auth";
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { EditorId } from "@t3tools/contracts/editor";
@@ -8,6 +9,8 @@ import { userEvent } from "vite-plus/test/browser";
 
 import { act, render } from "../../test/render";
 import { useRightPanelStore } from "../rightPanelStore";
+import { appAtomRegistry } from "../rpc/atomRegistry";
+import { hostEnvironmentIdAtom } from "../state/primaryEnvironment";
 
 const state = vi.hoisted(() => ({
   allowed: true,
@@ -189,7 +192,11 @@ function setup() {
 }
 
 async function renderMarkdown(text: string) {
-  const screen = await render(<ChatMarkdown cwd="/work" threadRef={threadRef} text={text} />);
+  const screen = await render(
+    <RegistryContext value={appAtomRegistry}>
+      <ChatMarkdown cwd="/work" threadRef={threadRef} text={text} />
+    </RegistryContext>,
+  );
   const anchor = () => screen.container.querySelector("a")!;
   return Object.assign(screen, {
     anchor,
@@ -235,6 +242,40 @@ it("removes host actions after revocation while keeping file preview and copying
   await act(async () => screen.anchor().click());
   expect(state.openFile).toHaveBeenCalledWith(threadRef, "docs/readme.md", undefined);
   expect(state.openEditor).not.toHaveBeenCalled();
+});
+
+it("opens an HTML file in the system browser on a modified click or from the menu", async () => {
+  using _setup = setup();
+  // The file is on this computer.
+  vi.stubGlobal("desktopBridge", {});
+  appAtomRegistry.set(hostEnvironmentIdAtom, threadRef.environmentId);
+  try {
+    await using screen = await renderMarkdown("[Design](docs/design.html)");
+    const openedInDefaultApp = {
+      environmentId: threadRef.environmentId,
+      input: { cwd: "/work/docs/design.html", editor: "file-manager" },
+    };
+    await userEvent.click(screen.anchor(), { modifiers: ["ControlOrMeta"] });
+    await vi.waitFor(() =>
+      expect(state.openEditor).toHaveBeenCalledExactlyOnceWith(openedInDefaultApp),
+    );
+    expect(state.openFile).not.toHaveBeenCalled();
+
+    state.openEditor.mockClear();
+    state.choose.mockResolvedValue("open-in-system-browser");
+    await screen.openContextMenu();
+    await vi.waitFor(() =>
+      expect(state.openEditor).toHaveBeenCalledExactlyOnceWith(openedInDefaultApp),
+    );
+
+    state.openEditor.mockClear();
+    await userEvent.click(screen.anchor());
+    expect(state.openFile).toHaveBeenCalledWith(threadRef, "docs/design.html", undefined);
+    expect(state.openEditor).not.toHaveBeenCalled();
+  } finally {
+    appAtomRegistry.set(hostEnvironmentIdAtom, null);
+    vi.unstubAllGlobals();
+  }
 });
 
 it("copies a file link path over plain http, which has no async clipboard", async () => {
