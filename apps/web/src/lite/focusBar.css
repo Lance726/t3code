@@ -13,7 +13,7 @@
 }
 
 [data-lite-focus-bar] [data-slot="toggle"] {
-  padding-inline: 0.625rem;
+  padding-inline: 0.5rem;
 }
 
 [data-lite-focus-bar] [data-slot="toggle"]::before {
@@ -22,11 +22,7 @@
 
 /* Hover and pressed keep the toggle's own states. */
 [data-lite-focus-bar] [data-slot="toggle"]:not(:hover, [data-pressed]) {
-  background: rgb(0 0 0 / 4%);
-}
-
-.dark [data-lite-focus-bar] [data-slot="toggle"]:not(:hover, [data-pressed]) {
-  background: rgb(255 255 255 / 6%);
+  background: transparent;
 }
 
 .dark [data-lite-focus-bar] [data-slot="toggle"][data-pressed] {

@@ -88,7 +88,7 @@ export function ProviderLimitStrip({
   const pools = collectLimitPools(collectLimitAccounts(presentations), now);
   if (!pools.length) return null;
   return (
-    <div className="flex flex-wrap items-center empty:hidden">
+    <div className="lite-limits flex flex-wrap items-center empty:hidden">
       {pools.map((pool) => {
         const windows = displayLimitWindows(pool);
         const primary =
@@ -107,6 +107,7 @@ export function ProviderLimitStrip({
                 className="w-1/4 min-w-13 max-w-16"
                 variant="ghost-muted"
                 size="compact"
+                data-low={left <= 20 || undefined}
                 aria-label={`${label} · ${primary.label} · ${gt({ context: "remaining usage" })`Left`} ${left}% · ${gt`Open usage`}`}
                 onClick={onOpen}
               >

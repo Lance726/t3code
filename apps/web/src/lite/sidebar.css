@@ -1,48 +1,85 @@
+:root {
+  --lite-selected: var(--color-white);
+  --lite-selected-shadow: 0 0 0 0.5px rgb(0 0 0 / 9%), 0 1px 2px rgb(0 0 0 / 5%);
+}
+.dark {
+  --lite-selected: rgb(255 255 255 / 10%);
+  --lite-selected-shadow: none;
+}
+
 /* Layered overrides take precedence over the installed theme’s unlayered !important rules. */
 @layer components {
   @container quiet-nav (width > 0px) {
-    button[data-sidebar-row^="group:"][aria-expanded] span.truncate {
-      color: var(--secondary-label) !important;
-      font-size: 12px !important;
-      font-weight: 600 !important;
+    li:has(> button[data-sidebar-row^="group:"]) {
+      height: 32px !important;
+      padding-block-start: 0 !important;
+      /* Extra room is padding, since the drag preview ignores margins. */
+      .lite-outline + & {
+        height: 46px !important;
+        padding-block-start: 14px !important;
+      }
+      &::before,
+      > span.absolute {
+        top: auto !important;
+        height: 32px !important;
+      }
     }
-    button[data-sidebar-row^="group:"][aria-current="location"] :is(span.truncate, svg) {
-      color: var(--link, var(--info-foreground)) !important;
+    button[data-sidebar-row^="group:"] {
+      gap: 8px !important;
+      margin-block-start: 0 !important;
+      padding-inline-start: 8px !important;
+      &[aria-expanded] span.truncate {
+        color: var(--sidebar-foreground) !important;
+        font-size: 13px !important;
+        font-weight: 600 !important;
+      }
+      &[aria-expanded="false"]:not([aria-current="location"]) span.truncate {
+        color: color-mix(in srgb, var(--sidebar-foreground) 80%, transparent) !important;
+        font-weight: 500 !important;
+      }
+      > svg:first-child {
+        width: 15px !important;
+        height: 15px !important;
+        padding: 1.5px !important;
+      }
+      /* The chevron takes the icon's place on hover, so titles and rows share one left edge. */
+      @media (hover: hover) and (pointer: fine) {
+        &:not(:hover, :focus-visible) > svg:first-child,
+        &:is(:hover, :focus-visible) > svg:first-child + * {
+          display: none !important;
+        }
+      }
+      > .lite-group-prs {
+        min-width: 30px !important;
+        opacity: 0.75 !important;
+      }
+      > .lite-group-count {
+        min-width: 18px !important;
+        justify-content: flex-end !important;
+      }
     }
     .lite-provider {
-      opacity: 0.8 !important;
+      opacity: 0.55 !important;
+      filter: grayscale(1);
+    }
+    :is([data-sidebar-row], [data-lite-child] button):is(
+        :hover,
+        :focus-visible,
+        [aria-current="page"],
+        .bg-sidebar-row-active
+      )
+      .lite-provider {
+      opacity: 0.9 !important;
+      filter: none;
     }
     .lite-important > svg {
       color: var(--sidebar-foreground) !important;
       opacity: 1 !important;
     }
     .lite-outline {
-      --lite-indent: clamp(15px, 5cqi, 21px);
+      --lite-indent: 4px;
       > span[aria-hidden] {
         display: none;
-      }
-
-      /* Bridge the list's 1px gap only between consecutive members of the group. */
-      &:has(> span[aria-hidden]) {
-        &::after {
-          pointer-events: none;
-          position: absolute;
-          inset-block: 6px;
-          inset-inline-start: calc(var(--lite-indent) + 17px);
-          width: 1px;
-          background: color-mix(in srgb, var(--sidebar-foreground) 12%, transparent);
-        }
-        &:has(> [data-lite-child])::after {
-          content: "";
-        }
-        .lite-outline + &::after {
-          content: "";
-          top: -1px;
-        }
-        &:has(+ .lite-outline)::after {
-          content: "";
-          bottom: 0;
-        }
       }
 
       > [data-sidebar-row] {
@@ -62,18 +99,14 @@
         }
 
         &:is([aria-current="page"], .bg-sidebar-row-active) {
-          background-color: color-mix(
-            in srgb,
-            var(--link, var(--info-foreground)) 9%,
-            transparent
-          ) !important;
+          background-color: var(--lite-selected) !important;
           border-color: transparent !important;
           &:not(:focus-visible) {
-            box-shadow: none !important;
+            box-shadow: var(--lite-selected-shadow) !important;
           }
           .lite-title-line > span[dir] {
-            color: var(--link, var(--info-foreground)) !important;
-            font-weight: 550 !important;
+            color: var(--sidebar-foreground) !important;
+            font-weight: 600 !important;
           }
         }
 
@@ -114,6 +147,12 @@
           }
         }
 
+        /* Without a label, the PR line starts under the title. */
+        &:has(a[href*="/pull/"], button[aria-label^="PR "]):not(:has(> .lite-tag))
+          > div.overflow-x-clip {
+          grid-column: 1 / -1 !important;
+        }
+
         /* Anchor actions to the row so hover never changes title wrapping. */
         .lite-title-line > span:has(> .lite-row-actions) {
           position: static !important;
@@ -133,6 +172,9 @@
           }
           .lite-row-actions {
             inset-block: 6px auto !important;
+          }
+          .lite-provider {
+            margin-inline-end: 3px !important;
           }
         }
 
@@ -167,6 +209,9 @@
         }
         .lite-provider {
           margin-inline-end: 7px;
+        }
+        .lite-child-copy:not(.text-secondary-label) {
+          color: color-mix(in srgb, var(--sidebar-foreground) 78%, transparent) !important;
         }
         .lite-settled,
         .lite-child-copy .line-clamp-2 {
@@ -381,7 +426,26 @@
     color: var(--secondary-label);
   }
   section > div:has(> [aria-current="page"]) {
-    background-color: color-mix(in srgb, var(--link, var(--info-foreground)) 9%, transparent);
+    background-color: var(--lite-selected);
+    box-shadow: var(--lite-selected-shadow);
+  }
+}
+
+[data-lite-child] > .bg-sidebar-row-selected {
+  background-color: var(--lite-selected);
+  box-shadow: var(--lite-selected-shadow);
+}
+
+/* Remaining usage stays quiet until an account runs low. */
+.lite-limits {
+  padding-block-start: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--sidebar-foreground) 7%, transparent);
+  button:not(:hover, :focus-visible, [data-low]) {
+    svg,
+    img {
+      filter: grayscale(1);
+      opacity: 0.7;
+    }
   }
 }
 .lite-inbox-row {
