@@ -13,6 +13,7 @@ import "../index.css";
 import { filesystemEnvironment } from "../state/filesystem";
 import { hostRightPanel, useRightPanelStore } from "../rightPanelStore";
 import { setMarkdownTaskChecked } from "@t3tools/shared/markdownTaskEdits";
+import { applyThemeCss } from "../themeCss";
 import { HostImageUrlContext } from "./chat/hostImageUrl";
 import { markdownTree } from "../markdown/wordsHast";
 
@@ -2102,6 +2103,23 @@ describe("ChatMarkdown copy of a details block", () => {
       ">3. Install<br>[ ]Verify<br>5. Run<br>Check</td>",
     );
   });
+});
+
+it("keeps the code block header off the code when a theme hides the block's overflow", async () => {
+  setup();
+  applyThemeCss(".chat-markdown-codeblock { overflow: hidden; }");
+  onTestFinished(() => applyThemeCss(undefined));
+  await using screen = await render(
+    <div className="messages-timeline-scroll topbar-scroll-fade pt-20">
+      <ChatMarkdown cwd={undefined} text={"```text\none line\n```"} />
+    </div>,
+  );
+  await expect.element(screen.getByText("one line")).toBeVisible();
+  const header = screen.container.querySelector(".chat-markdown-codeblock-header")!;
+  const code = screen.container.querySelector(".chat-markdown-codeblock pre")!;
+  expect(header.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    code.getBoundingClientRect().top,
+  );
 });
 
 it("follows a link to a heading in a separate reply in the same pop-out", async () => {

@@ -63,9 +63,10 @@ export function MarkdownCodeBlockFrame({
   children: React.ReactNode;
 }) {
   return (
+    // Important, since a theme that sets overflow: hidden makes the sticky header cover the code.
     <Wrapper
       dir="ltr"
-      className="chat-markdown-codeblock my-[0.65rem] text-start overflow-clip rounded-lg border border-border/70 bg-secondary leading-snug dark:border-transparent dark:bg-input/32"
+      className="chat-markdown-codeblock my-[0.65rem] text-start overflow-clip! rounded-lg border border-border/70 bg-secondary leading-snug dark:border-transparent dark:bg-input/32"
       data-language={language}
       data-wrap={wrapped ? "true" : "false"}
     >
